@@ -2,6 +2,7 @@
 # which needs passwordless sudo (the base image's vscode user has it).
 preconditions:
   - name: Passwordless sudo is available
+    severity: warn
     check: command -v sudo >/dev/null && sudo -n true
     hint: Non-interactive provisioning needs passwordless sudo for the container user.
 

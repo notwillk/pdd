@@ -1,6 +1,9 @@
 # pdd
 
-Use the VS Code devcontainer for development. Run commands from the repository root.
+Use the devcontainer for development. Run commands from the repository root.
+Check the `DEVCONTAINER` environment variable first. If it equals `true`, you are
+already inside the devcontainer and can run commands directly. Otherwise, use
+`devcontainer exec --workspace-folder . <command>` from the host.
 
 ## Rust checks
 
