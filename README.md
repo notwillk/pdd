@@ -2,7 +2,17 @@
 
 Promise Direction Decision (driven development).
 
-An early-stage Rust library. It has no public API yet.
+PDD gives humans and agents a shared understanding of what they are building and
+why. This repository is for developing:
+
+- a specification for describing a project as a tree of promises, directions and
+  decisions, written in MDX
+- a CLI tool
+- a set of agent skills
+
+The project is at an early stage: the specification is being written, and the CLI
+tool and skills are not defined yet. The source of truth is the
+[bootstrap directory](bootstrap/promise.mdx), which describes PDD in its own form.
 
 ## Getting started
 

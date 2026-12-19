@@ -5,6 +5,13 @@ Check the `DEVCONTAINER` environment variable first. If it equals `true`, you ar
 already inside the devcontainer and can run commands directly. Otherwise, use
 `devcontainer exec --workspace-folder . <command>` from the host.
 
+## Source of truth
+
+Read [bootstrap/](bootstrap/promise.mdx) from the root down before changing the
+specification, CLI tool or skills. It holds the promises, directions and decisions
+this repository is developed from. If work conflicts with it, raise the conflict
+instead of silently diverging.
+
 ## Rust checks
 
 - Run `make check quick` while editing. Use `cargo fmt --all` to apply formatting.
