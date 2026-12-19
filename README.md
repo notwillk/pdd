@@ -1,0 +1,51 @@
+# pdd
+
+Promise Direction Decision (driven development).
+
+An early-stage Rust library. It has no public API yet.
+
+## Getting started
+
+Development happens in the [devcontainer](.devcontainer/devcontainer.json). Open
+the repository in an editor that supports devcontainers, or use the
+[Dev Container CLI](https://github.com/devcontainers/cli):
+
+```bash
+devcontainer up --workspace-folder .
+devcontainer exec --workspace-folder . make check pre-commit
+```
+
+[Rulesy](https://github.com/notwillk/rulesy) installs the pinned tools when the
+container is created and repairs them when it starts. Inside the container:
+
+```bash
+make devcontainer check   # report problems, change nothing
+make devcontainer fix     # repair them
+```
+
+## Checks
+
+Run `make check <level>` from the repository root. Each level includes the ones
+above it.
+
+| Level | When | Adds |
+| --- | --- | --- |
+| `quick` | While editing | Formatting check |
+| `pre-commit` | Before committing | Clippy with warnings denied, tests, build |
+| `review` | On pull requests | Nothing yet |
+| `pre-merge` | On pushes to `main` | Nothing yet |
+
+[GitHub Actions](.github/workflows/checks.yml) runs the last two. Use
+`cargo fmt --all` to apply formatting.
+
+The levels are [Moon](https://moonrepo.dev/moon) tasks defined in
+[.moon/tasks/all.yml](.moon/tasks/all.yml), and the Cargo tasks they run are in
+[moon.yml](moon.yml).
+
+## Contributing
+
+See [AGENTS.md](AGENTS.md) for the development workflow.
+
+## License
+
+[MIT](LICENSE)
