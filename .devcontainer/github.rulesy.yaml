@@ -1,0 +1,60 @@
+# GitHub CLI.
+rules:
+  - name: GitHub CLI is installed
+    check: command -v gh >/dev/null
+    fix: |
+      set -euo pipefail
+      tmp=$(mktemp -d)
+      trap 'rm -rf -- "$tmp"' EXIT
+
+      # Official GitHub CLI apt repository, with its keyring pinned by checksum.
+      keyring="$tmp/githubcli-archive-keyring.gpg"
+      curl --proto '=https' --tlsv1.2 --fail --show-error --location --output "$keyring" \
+        https://cli.github.com/packages/githubcli-archive-keyring.gpg
+      echo "6084d5d7bd8e288441e0e94fc6275570895da18e6751f70f057485dc2d1a811b  $keyring" |
+        sha256sum --check --quiet
+
+      sudo -n install -d -m 0755 /etc/apt/keyrings /etc/apt/sources.list.d
+      sudo -n install -m 0644 "$keyring" /etc/apt/keyrings/githubcli-archive-keyring.gpg
+      echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" |
+        sudo -n tee /etc/apt/sources.list.d/github-cli.list >/dev/null
+      sudo -n apt-get update
+      sudo -n env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gh
+    timeout: 10m
+
+  # gh-stack (https://github.com/github/gh-stack): the `gh stack` extension for
+  # stacked pull requests, and its agent skill for Claude Code and Codex at user
+  # scope. Both come from the same release. To upgrade, change GH_STACK_VERSION
+  # in both rules. gh refuses API calls until it is logged in, so these warn.
+  - name: gh stack extension is pinned to the workspace version
+    severity: warn
+    check: |
+      GH_STACK_VERSION=0.3.0
+      gh extension list 2>/dev/null |
+        awk -F'\t' -v ver="v$GH_STACK_VERSION" '$2 == "github/gh-stack" && $3 == ver { found = 1 } END { exit !found }'
+    fix: |
+      set -euo pipefail
+      GH_STACK_VERSION=0.3.0
+      gh auth status --active --hostname github.com >/dev/null
+      gh extension remove stack </dev/null >/dev/null 2>&1 || true
+      gh extension install github/gh-stack --pin "v$GH_STACK_VERSION" </dev/null
+    hint: Run `gh auth login --hostname github.com`, then `gh extension install github/gh-stack --pin v0.3.0`.
+    timeout: 5m
+
+  - name: gh-stack skill is installed for the pinned version
+    severity: warn
+    check: |
+      GH_STACK_VERSION=0.3.0
+      gh skill list --scope user --json skillName,version,agentHosts 2>/dev/null |
+        jq -e --arg ver "v$GH_STACK_VERSION" '
+          [.[] | select(.skillName == "gh-stack" and .version == $ver) | .agentHosts[]] as $hosts
+          | ($hosts | index("claude-code")) and ($hosts | index("codex"))' >/dev/null
+    fix: |
+      set -euo pipefail
+      GH_STACK_VERSION=0.3.0
+      for agent in claude-code codex; do
+        gh skill install github/gh-stack gh-stack --pin "v$GH_STACK_VERSION" \
+          --agent "$agent" --scope user --force </dev/null
+      done
+    hint: Run `gh auth login --hostname github.com`, then `gh skill install github/gh-stack gh-stack --pin v0.3.0 --agent claude-code --scope user` (and again with `--agent codex`).
+    timeout: 5m
