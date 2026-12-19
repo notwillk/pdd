@@ -1,6 +1,6 @@
 # Rust via rustup, pinned by version and checksum. rustup installs into
 # $CARGO_HOME and $RUSTUP_HOME (default: the vscode user's ~/.cargo and
-# ~/.rustup; CI points them at a cached directory). Its proxies are symlinked
+# ~/.rustup; set them to install elsewhere). Its proxies are symlinked
 # into /usr/local/bin so they are on PATH. The Rust toolchain itself is pinned
 # by rust-toolchain.toml at the repository root.
 # To upgrade rustup, change RUSTUP_VERSION in both the check and the fix, and
@@ -17,8 +17,8 @@ rules:
       RUSTUP_VERSION=1.29.3
       cargo_home="${CARGO_HOME:-$HOME/.cargo}"
 
-      # A pinned rustup may already be in $CARGO_HOME (e.g. restored from the
-      # CI cache) and only need linking onto PATH.
+      # A pinned rustup may already be in $CARGO_HOME (e.g. restored from a
+      # cache) and only need linking onto PATH.
       if [ "$("$cargo_home/bin/rustup" --version 2>/dev/null | awk '{print $2}')" != "$RUSTUP_VERSION" ]; then
         case "$(uname -m)" in
           x86_64)

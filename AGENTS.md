@@ -9,7 +9,7 @@ already inside the devcontainer and can run commands directly. Otherwise, use
 
 - Run `make check quick` while editing. Use `cargo fmt --all` to apply formatting.
 - Run `make check pre-commit` before committing. It checks formatting, runs Clippy with warnings denied, tests the workspace and builds it.
-- Use `make check review` for pull requests and `make check pre-merge` for the merge queue. Each level includes the previous one.
+- CI runs `make check review` on pull requests and `make check pre-merge` on pushes to `main`. If a merge queue is added, it should run `pre-merge` too. Each level includes the previous one.
 
 The Makefile dispatches to Moon. Define shared check levels in
 `.moon/tasks/all.yml` and workspace Cargo tasks in `moon.yml`.
