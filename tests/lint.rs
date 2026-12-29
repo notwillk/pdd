@@ -34,6 +34,7 @@ fn reports_every_violation() {
             ("pdd/empty/", ""),
             ("pdd/group/child/promise.mdx", ""),
             ("pdd/named/notes.mdx", ""),
+            ("pdd/named/01ARZ3NDEKTSV4RRFFQ69G5FAV.mdx", ""),
         ],
     );
     let run = workspace.pdd("", &["lint"]);
@@ -41,12 +42,13 @@ fn reports_every_violation() {
     assert_eq!(
         run.stdout,
         "\
-pdd: the root node has no promise.mdx [required-files]
-pdd/promise.md: not a promise, direction or decision (.mdx) file [only-node-files]
-pdd/empty: the node has no promise, direction or decision [required-files]
-pdd/group: the node has no promise, direction or decision [required-files]
-pdd/named: the node has no promise, direction or decision [required-files]
-pdd/named/notes.mdx: a decision filename must start with an uppercase ULID [decision-filenames]
+pdd: error: the root node has no promise.mdx [root-promise]
+pdd/promise.md: error: not a promise, direction or decision (.mdx) file [node-files-only]
+pdd/empty: error: the node has no promise, direction or decision [node-has-content]
+pdd/group: error: the node has no promise, direction or decision [node-has-content]
+pdd/named: error: the node has no promise, direction or decision [node-has-content]
+pdd/named/01ARZ3NDEKTSV4RRFFQ69G5FAV.mdx: error: the ULID must be followed by a hyphen and a kebab-case slug [decision-slug]
+pdd/named/notes.mdx: error: a decision filename must start with an uppercase ULID [decision-ulid]
 "
     );
 }
@@ -58,10 +60,7 @@ fn symlinks_are_violations_and_not_followed() {
     std::os::unix::fs::symlink(".", workspace.path("pdd/loop")).unwrap();
     let run = workspace.pdd("", &["lint"]);
     assert_eq!(run.status, Some(1));
-    assert_eq!(
-        run.stdout,
-        "pdd/loop: not a regular file or directory [only-node-files]\n"
-    );
+    assert_eq!(run.stdout, "pdd/loop: error: a symlink [no-symlinks]\n");
 }
 
 #[test]
@@ -83,6 +82,10 @@ fn bad_arguments_are_errors() {
         &["lint", "--unknown"],
         &["lint", "--config"],
         &["lint", "--config", "a", "b"],
+        &["lint", "--level"],
+        &["lint", "--level", "off"],
+        &["lint", "--level", "WARN"],
+        &["lint", "--level", "warn", "--level", "info"],
     ] {
         assert_eq!(workspace.pdd("", args).status, Some(2), "{args:?}");
     }

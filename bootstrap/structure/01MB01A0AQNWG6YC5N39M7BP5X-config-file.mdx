@@ -23,8 +23,8 @@ rules {
 
 Each key is a rule id or a glob, where `*` matches any number of characters and
 the whole id must match. If several keys match a rule, the last one applies, so
-general patterns go first. A key that matches no rule, or an unknown level, is an
-error.
+general patterns go first. Changing an entry from an included file keeps its place
+in the order. A key that matches no rule, or an unknown level, is an error.
 
 An unknown option is an error, so that misspelled ones are caught. Values that are
 not options must be marked `local`.
