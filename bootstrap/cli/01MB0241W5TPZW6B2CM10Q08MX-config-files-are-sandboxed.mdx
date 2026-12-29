@@ -8,5 +8,8 @@ Anything else makes the command fail: reading other files, writing files, readin
 environment variables, and importing or reading over the network, including Pkl
 packages.
 
+Evaluation also stops after two seconds, so a config file cannot run forever. Its
+memory use is not limited yet.
+
 The tradeoff is that repositories cannot share configuration through a URL or a
 package. They need a local copy.

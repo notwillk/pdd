@@ -6,10 +6,15 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 const USAGE: &str = "\
-Usage: pdd lint [path]
+Usage: pdd lint [--config <path>]
 
 Commands:
-  lint  Check a PDD tree's names and structure. The path defaults to ./pdd.
+  lint  Check a PDD tree's names and structure.
+
+Options:
+  --config <path>  Use this config file. By default, .pdd.pkl is searched for in
+                   the current directory and its parents. If there is none, the
+                   tree is ./pdd.
 
 Exit status: 0 if the tree is valid, 1 if it has violations, 2 on any other error.";
 
@@ -22,36 +27,35 @@ fn main() -> ExitCode {
         println!("{USAGE}");
         return ExitCode::SUCCESS;
     }
-    match args.split_first() {
-        Some((command, rest)) if command == "lint" => match rest {
-            [] => lint(Path::new("pdd")),
-            [path] if !path.to_string_lossy().starts_with('-') => lint(&PathBuf::from(path)),
-            _ => usage_error(),
-        },
-        _ => usage_error(),
-    }
-}
-
-fn lint(root: &Path) -> ExitCode {
-    let violations = match pdd::lint::lint(root) {
-        Ok(violations) => violations,
-        Err(error) => {
-            eprintln!("pdd lint: {error}");
+    let config = match args.as_slice() {
+        [command] if command == "lint" => None,
+        [command, option, path] if command == "lint" && option == "--config" => {
+            Some(PathBuf::from(path))
+        }
+        _ => {
+            eprintln!("{USAGE}");
             return ExitCode::from(EXIT_ERROR);
         }
     };
+    match lint(config.as_deref()) {
+        Ok(status) => status,
+        Err(error) => {
+            eprintln!("pdd lint: {error}");
+            ExitCode::from(EXIT_ERROR)
+        }
+    }
+}
+
+fn lint(config: Option<&Path>) -> Result<ExitCode, Box<dyn std::error::Error>> {
+    let root = pdd::config::find_tree(&env::current_dir()?, config)?;
+    let violations = pdd::lint::lint(&root)?;
     if violations.is_empty() {
         println!("{}: no violations", root.display());
-        return ExitCode::SUCCESS;
+        return Ok(ExitCode::SUCCESS);
     }
     for violation in &violations {
         println!("{violation}");
     }
     eprintln!("violations: {}", violations.len());
-    ExitCode::FAILURE
-}
-
-fn usage_error() -> ExitCode {
-    eprintln!("{USAGE}");
-    ExitCode::from(EXIT_ERROR)
+    Ok(ExitCode::FAILURE)
 }
