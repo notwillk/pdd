@@ -4,6 +4,13 @@
 #
 # To add a check, define it as a task (here, or in a project's moon.yml) and
 # add it to the `deps` of the lowest level that should run it.
+
+# Tasks fingerprint every file by default, including ignored ones. Reading build
+# output while cargo replaces it makes moon fail.
+implicitInputs:
+  - "!target/**"
+  - "!.moon/cache/**"
+
 tasks:
   check-quick:
     command: noop
