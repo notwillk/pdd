@@ -6,33 +6,17 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use crate::rule::{Level, Rule, RuleLevels};
+
 const PROMISE: &str = "promise.mdx";
 const DIRECTION: &str = "direction.mdx";
 const ULID_LEN: usize = 26;
-
-/// A specification rule that lint enforces. Each is displayed as the slug of the
-/// decision that defines it in `bootstrap/specification/`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Rule {
-    RequiredFiles,
-    DecisionFilenames,
-    OnlyNodeFiles,
-}
-
-impl fmt::Display for Rule {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Rule::RequiredFiles => "required-files",
-            Rule::DecisionFilenames => "decision-filenames",
-            Rule::OnlyNodeFiles => "only-node-files",
-        })
-    }
-}
 
 /// One place where a tree breaks a rule.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Violation {
     pub path: PathBuf,
+    pub level: Level,
     pub rule: Rule,
     pub message: &'static str,
 }
@@ -41,10 +25,11 @@ impl fmt::Display for Violation {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "{}: {} [{}]",
+            "{}: {}: {} [{}]",
             self.path.display(),
+            self.level,
             self.message,
-            self.rule
+            self.rule.id()
         )
     }
 }
@@ -68,64 +53,92 @@ impl std::error::Error for ReadError {
     }
 }
 
-/// Checks the tree whose root node is `root` and returns every violation, with
-/// each node's own violations before those of its children.
-pub fn lint(root: &Path) -> Result<Vec<Violation>, ReadError> {
-    let mut violations = Vec::new();
-    lint_node(root, true, &mut violations)?;
-    Ok(violations)
+/// Checks the tree whose root node is `root` against the rules that are at least
+/// as severe as `threshold`. Returns every violation, with each node's own
+/// violations before those of its children.
+pub fn lint(
+    root: &Path,
+    levels: &RuleLevels,
+    threshold: Level,
+) -> Result<Vec<Violation>, ReadError> {
+    let mut linter = Linter {
+        levels,
+        threshold,
+        violations: Vec::new(),
+    };
+    linter.node(root, true)?;
+    Ok(linter.violations)
 }
 
-fn lint_node(node: &Path, is_root: bool, violations: &mut Vec<Violation>) -> Result<(), ReadError> {
-    let mut children = Vec::new();
-    let mut file_violations = Vec::new();
-    let mut has_promise = false;
-    let mut has_node_file = false;
+struct Linter<'a> {
+    levels: &'a RuleLevels,
+    threshold: Level,
+    violations: Vec<Violation>,
+}
 
-    for (path, file_type) in read_entries(node)? {
-        if file_type.is_dir() {
-            children.push(path);
-            continue;
-        }
-        // Symlinks are not followed: a link to a directory could form a cycle.
-        let broken = if file_type.is_file() {
-            check_filename(path.file_name().unwrap_or_default())
-        } else {
-            Some((Rule::OnlyNodeFiles, "not a regular file or directory"))
-        };
-        match broken {
-            Some((rule, message)) => file_violations.push(Violation {
-                path,
+impl Linter<'_> {
+    /// Records a violation, unless its rule is not being checked.
+    fn report(&mut self, path: &Path, rule: Rule, message: &'static str) {
+        if let Some(level) = self.levels.get(rule)
+            && level >= self.threshold
+        {
+            self.violations.push(Violation {
+                path: path.to_path_buf(),
+                level,
                 rule,
                 message,
-            }),
-            None => {
-                has_node_file = true;
-                has_promise |= path.file_name() == Some(OsStr::new(PROMISE));
-            }
+            });
         }
     }
 
-    let missing = if is_root && !has_promise {
-        Some("the root node has no promise.mdx")
-    } else if !has_node_file {
-        Some("the node has no promise, direction or decision")
-    } else {
-        None
-    };
-    if let Some(message) = missing {
-        violations.push(Violation {
-            path: node.to_path_buf(),
-            rule: Rule::RequiredFiles,
-            message,
-        });
-    }
-    violations.append(&mut file_violations);
+    fn node(&mut self, node: &Path, is_root: bool) -> Result<(), ReadError> {
+        let mut children = Vec::new();
+        let mut broken_files = Vec::new();
+        let mut has_promise = false;
+        let mut has_node_file = false;
 
-    for child in children {
-        lint_node(&child, false, violations)?;
+        for (path, file_type) in read_entries(node)? {
+            if file_type.is_dir() {
+                children.push(path);
+                continue;
+            }
+            let name = path.file_name().unwrap_or_default();
+            // Symlinks are not followed: a link to a directory could form a cycle.
+            let broken = if file_type.is_symlink() {
+                Some((Rule::NoSymlinks, "a symlink"))
+            } else if file_type.is_file() {
+                check_filename(name)
+            } else {
+                Some((Rule::NodeFilesOnly, "not a regular file"))
+            };
+            match broken {
+                Some((rule, message)) => broken_files.push((path, rule, message)),
+                None => {
+                    has_node_file = true;
+                    has_promise |= name == PROMISE;
+                }
+            }
+        }
+
+        if is_root {
+            if !has_promise {
+                self.report(node, Rule::RootPromise, "the root node has no promise.mdx");
+            }
+        } else if !has_node_file {
+            self.report(
+                node,
+                Rule::NodeHasContent,
+                "the node has no promise, direction or decision",
+            );
+        }
+        for (path, rule, message) in broken_files {
+            self.report(&path, rule, message);
+        }
+        for child in children {
+            self.node(&child, false)?;
+        }
+        Ok(())
     }
-    Ok(())
 }
 
 /// Lists a directory's entries sorted by path, so reports are repeatable.
@@ -155,19 +168,19 @@ fn check_filename(name: &OsStr) -> Option<(Rule, &'static str)> {
     }
     let Some(stem) = name.strip_suffix(".mdx") else {
         return Some((
-            Rule::OnlyNodeFiles,
+            Rule::NodeFilesOnly,
             "not a promise, direction or decision (.mdx) file",
         ));
     };
     let Some((_, rest)) = stem.split_at_checked(ULID_LEN).filter(|(u, _)| is_ulid(u)) else {
         return Some((
-            Rule::DecisionFilenames,
+            Rule::DecisionUlid,
             "a decision filename must start with an uppercase ULID",
         ));
     };
     if !rest.strip_prefix('-').is_some_and(is_kebab_case) {
         return Some((
-            Rule::DecisionFilenames,
+            Rule::DecisionSlug,
             "the ULID must be followed by a hyphen and a kebab-case slug",
         ));
     }
@@ -216,7 +229,7 @@ mod tests {
     }
 
     #[test]
-    fn rejects_bad_decision_filenames() {
+    fn rejects_decisions_without_a_ulid() {
         for name in [
             "notes.mdx",
             "Promise.mdx",
@@ -225,23 +238,31 @@ mod tests {
             "01ARZ3NDEKTSV4RRFFQ69G5FA-short-ulid.mdx",
             "81ARZ3NDEKTSV4RRFFQ69G5FAV-ulid-overflow.mdx",
             "01ARZ3NDEKTSV4RRFFQ69G5FAI-letter-not-in-base32.mdx",
+            // A multi-byte character across the ULID boundary must not panic.
+            "01ARZ3NDEKTSV4RRFFQ69G5FAé-slug.mdx",
+        ] {
+            assert_eq!(rule(name), Some(Rule::DecisionUlid), "{name}");
+        }
+    }
+
+    #[test]
+    fn rejects_decisions_without_a_slug() {
+        for name in [
             "01ARZ3NDEKTSV4RRFFQ69G5FAV.mdx",
             "01ARZ3NDEKTSV4RRFFQ69G5FAV-.mdx",
             "01ARZ3NDEKTSV4RRFFQ69G5FAV_slug.mdx",
             "01ARZ3NDEKTSV4RRFFQ69G5FAV-Not-Kebab.mdx",
             "01ARZ3NDEKTSV4RRFFQ69G5FAV-double--hyphen.mdx",
             "01ARZ3NDEKTSV4RRFFQ69G5FAV-trailing-.mdx",
-            // A multi-byte character across the ULID boundary must not panic.
-            "01ARZ3NDEKTSV4RRFFQ69G5FAé-slug.mdx",
         ] {
-            assert_eq!(rule(name), Some(Rule::DecisionFilenames), "{name}");
+            assert_eq!(rule(name), Some(Rule::DecisionSlug), "{name}");
         }
     }
 
     #[test]
     fn rejects_other_files() {
         for name in ["promise.md", "README", ".DS_Store", "promise.MDX", "a.png"] {
-            assert_eq!(rule(name), Some(Rule::OnlyNodeFiles), "{name}");
+            assert_eq!(rule(name), Some(Rule::NodeFilesOnly), "{name}");
         }
     }
 }

@@ -43,7 +43,21 @@ make devcontainer fix     # repair them
 baseDirectory = "docs/pdd"
 ```
 
-The command finds that file from any directory below it. Use `--config <path>` for
+The file can also change how severe each lint rule is, by id or glob. The last match
+wins. Only `error` rules make lint fail:
+
+```pkl
+rules {
+  ["*"] = "error"
+  ["decision-*"] = "warn"
+}
+```
+
+The [rule ids](bootstrap/cli/lint/01MB04HHFBYSP4SSR22S47V8E1-rule-ids.mdx) and
+[levels](bootstrap/cli/lint/01MB04HHFQPS21N5SPFNDNHMS7-rule-levels.mdx) are listed in the
+bootstrap. Use `--level <level>` to choose which rules to check.
+
+The command finds the config file from any directory below it. Use `--config <path>` for
 a file somewhere else. This repository's [.pdd.pkl](.pdd.pkl) points to
 `bootstrap`, so this checks its own tree:
 

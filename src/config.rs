@@ -13,16 +13,44 @@ use std::thread;
 use std::time::Duration;
 
 use pklr::{EvalCapabilities, GlobAccess, NativeGlobAccess};
+use serde_json::Value;
+
+use crate::rule::{Level, RuleLevels};
 
 pub const CONFIG_FILENAME: &str = ".pdd.pkl";
 const DEFAULT_BASE_DIRECTORY: &str = "pdd";
 const BASE_DIRECTORY: &str = "baseDirectory";
+const RULES: &str = "rules";
 
 /// Far longer than a real config needs. Stops one that never finishes.
 const TIME_LIMIT: Duration = Duration::from_secs(2);
 
 /// As much as a main thread usually has, for deeply nested config files.
 const STACK_SIZE: usize = 8 * 1024 * 1024;
+
+/// What the config file, or its absence, says about a repository.
+#[derive(Debug)]
+pub struct Project {
+    /// The root node of the tree, relative to the current directory if the tree is
+    /// inside it.
+    pub tree: PathBuf,
+    pub levels: RuleLevels,
+}
+
+/// The config file's options.
+struct Options {
+    base_directory: String,
+    levels: RuleLevels,
+}
+
+impl Default for Options {
+    fn default() -> Self {
+        Options {
+            base_directory: DEFAULT_BASE_DIRECTORY.to_string(),
+            levels: RuleLevels::default(),
+        }
+    }
+}
 
 #[derive(Debug)]
 pub enum ConfigError {
@@ -62,21 +90,19 @@ impl std::error::Error for ConfigError {
     }
 }
 
-/// Returns the root node of the tree to work on. `config` is a specific config
-/// file; without one, the config file is searched for from `current_dir` up.
-///
-/// The path is relative to `current_dir` if the tree is inside it.
-pub fn find_tree(current_dir: &Path, config: Option<&Path>) -> Result<PathBuf, ConfigError> {
+/// Finds the project to work on. `config` is a specific config file; without one,
+/// the config file is searched for from `current_dir` up.
+pub fn find_project(current_dir: &Path, config: Option<&Path>) -> Result<Project, ConfigError> {
     let config = match config {
         Some(path) => Some(current_dir.join(path)),
         None => search(current_dir)?,
     };
-    let (directory, base_directory) = match &config {
-        Some(path) => (parent(path), base_directory(path)?),
-        None => (current_dir, DEFAULT_BASE_DIRECTORY.to_string()),
+    let (directory, options) = match &config {
+        Some(path) => (parent(path), read_options(path)?),
+        None => (current_dir, Options::default()),
     };
 
-    let tree = directory.join(base_directory);
+    let tree = directory.join(options.base_directory);
     // A config file or a symlink from an untrusted repository must not point the
     // tool at the rest of the disk.
     if !canonicalize(&tree)?.starts_with(canonicalize(directory)?) {
@@ -85,10 +111,14 @@ pub fn find_tree(current_dir: &Path, config: Option<&Path>) -> Result<PathBuf, C
             directory: directory.to_path_buf(),
         });
     }
-    Ok(match tree.strip_prefix(current_dir) {
+    let tree = match tree.strip_prefix(current_dir) {
         Ok(relative) if relative.as_os_str().is_empty() => PathBuf::from("."),
         Ok(relative) => relative.to_path_buf(),
         Err(_) => tree,
+    };
+    Ok(Project {
+        tree,
+        levels: options.levels,
     })
 }
 
@@ -106,8 +136,8 @@ fn search(start: &Path) -> Result<Option<PathBuf>, ConfigError> {
     Ok(None)
 }
 
-/// Evaluates the config file at `path` and returns its base directory.
-fn base_directory(path: &Path) -> Result<String, ConfigError> {
+/// Evaluates the config file at `path` and checks its options.
+fn read_options(path: &Path) -> Result<Options, ConfigError> {
     // Checked first because the evaluator's own message is less clear.
     canonicalize(path)?;
     let invalid = |message: String| ConfigError::Invalid {
@@ -118,25 +148,53 @@ fn base_directory(path: &Path) -> Result<String, ConfigError> {
     let sandbox = Sandbox {
         directory: canonicalize(parent(path))?,
     };
-    let options = evaluate(path, sandbox).map_err(invalid)?;
-    let options = options
-        .as_object()
-        .ok_or_else(|| invalid("it must be a set of options".to_string()))?;
+    evaluate(path, sandbox)
+        .and_then(|value| parse_options(&value))
+        .map_err(invalid)
+}
 
-    if let Some(unknown) = options.keys().find(|key| *key != BASE_DIRECTORY) {
-        return Err(invalid(format!("unknown option `{unknown}`")));
+fn parse_options(value: &Value) -> Result<Options, String> {
+    let mut options = Options::default();
+    for (name, value) in value.as_object().ok_or("it must be a set of options")? {
+        match name.as_str() {
+            BASE_DIRECTORY => {
+                options.base_directory = value
+                    .as_str()
+                    .ok_or_else(|| format!("`{BASE_DIRECTORY}` must be a string"))?
+                    .to_string();
+            }
+            RULES => options.levels = parse_rules(value)?,
+            _ => return Err(format!("unknown option `{name}`")),
+        }
     }
-    match options.get(BASE_DIRECTORY) {
-        None => Ok(DEFAULT_BASE_DIRECTORY.to_string()),
-        Some(value) => value
-            .as_str()
-            .map(str::to_string)
-            .ok_or_else(|| invalid(format!("`{BASE_DIRECTORY}` must be a string"))),
+    Ok(options)
+}
+
+/// Applies each entry in order, so the last one that matches a rule wins.
+fn parse_rules(value: &Value) -> Result<RuleLevels, String> {
+    let rules = value
+        .as_object()
+        .ok_or_else(|| format!("`{RULES}` must map rule ids to levels"))?;
+    let mut levels = RuleLevels::default();
+    for (pattern, level) in rules {
+        let level = match level.as_str() {
+            Some("off") => None,
+            Some(name) => Some(name.parse::<Level>().map_err(|()| unknown_level(pattern))?),
+            None => return Err(unknown_level(pattern)),
+        };
+        if !levels.set(pattern, level) {
+            return Err(format!("`{pattern}` in `{RULES}` matches no rule"));
+        }
     }
+    Ok(levels)
+}
+
+fn unknown_level(pattern: &str) -> String {
+    format!("the level of `{pattern}` in `{RULES}` must be error, warn, info, debug or off")
 }
 
 /// Evaluates the file at `path` to JSON, giving up after `TIME_LIMIT`.
-fn evaluate(path: &Path, sandbox: Sandbox) -> Result<serde_json::Value, String> {
+fn evaluate(path: &Path, sandbox: Sandbox) -> Result<Value, String> {
     let cancelled = Arc::new(AtomicBool::new(false));
     let (sender, receiver) = mpsc::channel();
     let worker = {

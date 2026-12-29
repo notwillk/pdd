@@ -6,4 +6,5 @@ edition = "2024"
 [dependencies]
 # Only the evaluator: no networking, and all other access goes through src/config.rs.
 pklr = { version = "8.0.0", default-features = false, features = ["eval-core"] }
-serde_json = "1"
+# `preserve_order` because the order of the config file's `rules` matters.
+serde_json = { version = "1", features = ["preserve_order"] }

@@ -1,15 +1,30 @@
 # A repository is configured by `.pdd.pkl`
 
 A repository can have a `.pdd.pkl` file in its root directory, written in
-[Pkl](https://pkl-lang.org).
+[Pkl](https://pkl-lang.org). It has two options so far.
 
-It has one option so far. `baseDirectory` is the path of the tree's root node,
-relative to the directory containing `.pdd.pkl`. It defaults to `pdd`, and must be
-inside that directory. For example, this repository's is:
+`baseDirectory` is the path of the tree's root node, relative to the directory
+containing `.pdd.pkl`. It defaults to `pdd`, and must be inside that directory. For
+example, this repository's is:
 
 ```pkl
 baseDirectory = "bootstrap"
 ```
+
+`rules` sets the level of lint rules:
+
+```pkl
+rules {
+  ["*"] = "error"
+  ["decision-*"] = "warn"
+  ["no-symlinks"] = "off"
+}
+```
+
+Each key is a rule id or a glob, where `*` matches any number of characters and
+the whole id must match. If several keys match a rule, the last one applies, so
+general patterns go first. Changing an entry from an included file keeps its place
+in the order. A key that matches no rule, or an unknown level, is an error.
 
 An unknown option is an error, so that misspelled ones are caught. Values that are
 not options must be marked `local`.
