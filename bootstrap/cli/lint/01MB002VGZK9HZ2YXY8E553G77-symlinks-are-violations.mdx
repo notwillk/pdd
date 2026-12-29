@@ -1,0 +1,7 @@
+# Symlinks are violations
+
+Lint reports a symlink inside the tree as a violation and never follows it. The
+root path itself may be a symlink.
+
+This avoids endless loops and keeps every node's content in the tree. The
+tradeoff is that nodes cannot share files through links.
