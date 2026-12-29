@@ -1,9 +1,7 @@
 # Violations are reported one per line
 
-Each violation is one line on standard output, as `path: message [rule]`. The rule
-is the slug of the decision in the specification that defines it. Errors go to
-standard error.
+Each violation is one line on standard output, as
+`path: level: message [rule-id]`. Errors that stop lint go to standard error.
 
-Humans and agents can read the same report and find the decision behind each
-violation. The tradeoff is that renaming one of those decisions means updating
-lint. There is no JSON output yet.
+Humans and agents can read the same report, and look up or configure a rule by its
+id. The tradeoff is that programs have to parse text. There is no JSON output yet.

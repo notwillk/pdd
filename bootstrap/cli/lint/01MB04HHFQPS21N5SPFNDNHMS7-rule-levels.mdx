@@ -1,0 +1,14 @@
+# Rules have levels, like log messages
+
+From most to least severe, the levels are `error`, `warn`, `info` and `debug`. A
+rule can also be `off`. Every rule is `error` unless the config file changes it.
+
+`pdd lint --level <level>` checks the rules at that level and the more severe
+ones. The default is `warn`, so `info` and `debug` rules are checked only when
+asked for. Rules that are `off` are never checked.
+
+Only violations of `error` rules make lint fail.
+
+A rule's level does not affect what other rules report, or what the specification
+says is valid. This lets a repository adopt the rules gradually. The tradeoff is
+that passing lint means different things in different repositories.

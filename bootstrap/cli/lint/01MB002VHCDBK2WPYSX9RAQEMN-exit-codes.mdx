@@ -1,10 +1,10 @@
 # Exit codes separate violations from errors
 
-- `0`: the tree is valid.
-- `1`: the tree has violations.
+- `0`: no `error` rule is violated. There may be less severe violations.
+- `1`: at least one `error` rule is violated.
 - `2`: lint could not do its job, for example because of a missing tree, an
   invalid config file, a directory it cannot read or bad arguments.
 
-Callers can tell an invalid tree from a check that did not finish. The tradeoff
+Callers can tell a failing tree from a check that did not finish. The tradeoff
 is that when part of the tree cannot be read, lint stops with `2` and does not
 list the violations it had already found.

@@ -1,0 +1,16 @@
+# Every lint rule has an id
+
+Each rule has a unique, kebab-case id. Reports and the config file use it. Ids do
+not change once released, because config files depend on them.
+
+| Id | Rule |
+| --- | --- |
+| `root-promise` | The root node has a `promise.mdx`. |
+| `node-has-content` | Every node below the root has a promise, direction or decision. |
+| `node-files-only` | Every file is a promise, a direction or another `.mdx` file. |
+| `no-symlinks` | The tree contains no symlinks. |
+| `decision-ulid` | A decision's filename starts with an uppercase ULID. |
+| `decision-slug` | The ULID is followed by a hyphen and a kebab-case slug. |
+
+One id per check lets each be configured alone. The tradeoff is more names to
+learn than one per specification decision.
