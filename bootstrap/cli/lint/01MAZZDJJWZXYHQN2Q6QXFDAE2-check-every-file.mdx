@@ -1,8 +1,5 @@
 # Lint checks every file
 
-Lint checks every file in the tree, with no exceptions. This catches mistakes
-such as `promise.md`. The tradeoff is that images and other assets cannot live in
-the tree yet.
-
-A `.pddignore` file is planned to control which files are not checked. Its format
-is not decided yet.
+Lint checks every file in the tree. This catches mistakes such as `promise.md`. The
+tradeoff is that images and other assets must be listed in a `.pddignore` file,
+which leaves them out of the tree.
