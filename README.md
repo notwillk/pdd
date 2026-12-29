@@ -51,7 +51,7 @@ above it.
 | Level | When | Adds |
 | --- | --- | --- |
 | `quick` | While editing | Formatting check |
-| `pre-commit` | Before committing | Clippy with warnings denied, tests, build |
+| `pre-commit` | Before committing | Clippy with warnings denied, tests, build, `pdd lint` on `bootstrap/` |
 | `review` | On pull requests | Nothing yet |
 | `pre-merge` | On pushes to `main` | Nothing yet |
 

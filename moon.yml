@@ -4,7 +4,7 @@ tasks:
     command: "cargo fmt --all --check"
     options:
       cache: false
-  lint:
+  lint-cli:
     command: "cargo clippy --workspace --all-targets -- -D warnings"
     options:
       cache: false
@@ -14,6 +14,15 @@ tasks:
       cache: false
   build:
     command: "cargo build --workspace"
+    options:
+      cache: false
+  lint-bootstrap:
+    command: "cargo run --quiet -- lint bootstrap"
+    options:
+      cache: false
+  lint:
+    command: noop
+    deps: ["~:lint-cli", "~:lint-bootstrap"]
     options:
       cache: false
 
