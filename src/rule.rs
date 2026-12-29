@@ -8,30 +8,36 @@ use std::str::FromStr;
 pub enum Rule {
     RootPromise,
     NodeHasContent,
+    NodeKebabCase,
     NodeFilesOnly,
     NoSymlinks,
     DecisionUlid,
     DecisionSlug,
+    DecisionUlidUnique,
 }
 
 impl Rule {
-    pub const ALL: [Rule; 6] = [
+    pub const ALL: [Rule; 8] = [
         Rule::RootPromise,
         Rule::NodeHasContent,
+        Rule::NodeKebabCase,
         Rule::NodeFilesOnly,
         Rule::NoSymlinks,
         Rule::DecisionUlid,
         Rule::DecisionSlug,
+        Rule::DecisionUlidUnique,
     ];
 
     pub fn id(self) -> &'static str {
         match self {
             Rule::RootPromise => "root-promise",
             Rule::NodeHasContent => "node-has-content",
+            Rule::NodeKebabCase => "node-kebab-case",
             Rule::NodeFilesOnly => "node-files-only",
             Rule::NoSymlinks => "no-symlinks",
             Rule::DecisionUlid => "decision-ulid",
             Rule::DecisionSlug => "decision-slug",
+            Rule::DecisionUlidUnique => "decision-ulid-unique",
         }
     }
 }
