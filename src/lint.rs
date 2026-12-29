@@ -1,5 +1,7 @@
 //! Checks a PDD tree's names and structure against the specification.
 
+use std::borrow::Cow;
+use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::fmt;
 use std::fs;
@@ -18,7 +20,7 @@ pub struct Violation {
     pub path: PathBuf,
     pub level: Level,
     pub rule: Rule,
-    pub message: &'static str,
+    pub message: String,
 }
 
 impl fmt::Display for Violation {
@@ -64,6 +66,7 @@ pub fn lint(
     let mut linter = Linter {
         levels,
         threshold,
+        decisions: HashMap::new(),
         violations: Vec::new(),
     };
     linter.node(root, true)?;
@@ -73,12 +76,14 @@ pub fn lint(
 struct Linter<'a> {
     levels: &'a RuleLevels,
     threshold: Level,
+    /// The first decision found with each ULID.
+    decisions: HashMap<String, PathBuf>,
     violations: Vec<Violation>,
 }
 
 impl Linter<'_> {
     /// Records a violation, unless its rule is not being checked.
-    fn report(&mut self, path: &Path, rule: Rule, message: &'static str) {
+    fn report(&mut self, path: &Path, rule: Rule, message: impl Into<String>) {
         if let Some(level) = self.levels.get(rule)
             && level >= self.threshold
         {
@@ -86,14 +91,14 @@ impl Linter<'_> {
                 path: path.to_path_buf(),
                 level,
                 rule,
-                message,
+                message: message.into(),
             });
         }
     }
 
     fn node(&mut self, node: &Path, is_root: bool) -> Result<(), ReadError> {
         let mut children = Vec::new();
-        let mut broken_files = Vec::new();
+        let mut files = Vec::new();
         let mut has_promise = false;
         let mut has_node_file = false;
 
@@ -102,42 +107,70 @@ impl Linter<'_> {
                 children.push(path);
                 continue;
             }
-            let name = path.file_name().unwrap_or_default();
+            let name = file_name(&path);
             // Symlinks are not followed: a link to a directory could form a cycle.
             let broken = if file_type.is_symlink() {
                 Some((Rule::NoSymlinks, "a symlink"))
             } else if file_type.is_file() {
-                check_filename(name)
+                check_filename(&name)
             } else {
                 Some((Rule::NodeFilesOnly, "not a regular file"))
             };
-            match broken {
-                Some((rule, message)) => broken_files.push((path, rule, message)),
-                None => {
-                    has_node_file = true;
-                    has_promise |= name == PROMISE;
-                }
+            if broken.is_none() {
+                has_node_file = true;
+                has_promise |= name == PROMISE;
             }
+            files.push((path, broken));
         }
 
         if is_root {
             if !has_promise {
                 self.report(node, Rule::RootPromise, "the root node has no promise.mdx");
             }
-        } else if !has_node_file {
-            self.report(
-                node,
-                Rule::NodeHasContent,
-                "the node has no promise, direction or decision",
-            );
+        } else {
+            if !is_kebab_case(&file_name(node)) {
+                self.report(
+                    node,
+                    Rule::NodeKebabCase,
+                    "the directory name is not kebab-case",
+                );
+            }
+            if !has_node_file {
+                self.report(
+                    node,
+                    Rule::NodeHasContent,
+                    "the node has no promise, direction or decision",
+                );
+            }
         }
-        for (path, rule, message) in broken_files {
-            self.report(&path, rule, message);
+        for (path, broken) in files {
+            if let Some((rule, message)) = broken {
+                self.report(&path, rule, message);
+            }
+            // With a valid ULID, a bad slug is all that can be wrong with a decision.
+            if matches!(broken, None | Some((Rule::DecisionSlug, _))) {
+                self.unique_ulid(path);
+            }
         }
         for child in children {
             self.node(&child, false)?;
         }
         Ok(())
+    }
+
+    /// Reports a decision whose ULID another one already has.
+    fn unique_ulid(&mut self, path: PathBuf) {
+        let name = file_name(&path);
+        let Some((ulid, _)) = name.strip_suffix(".mdx").and_then(split_ulid) else {
+            return;
+        };
+        if let Some(first) = self.decisions.get(ulid) {
+            let message = format!("the same ULID as {}", first.display());
+            self.report(&path, Rule::DecisionUlidUnique, message);
+        } else {
+            let ulid = ulid.to_string();
+            self.decisions.insert(ulid, path);
+        }
     }
 }
 
@@ -159,10 +192,14 @@ fn read_entries(dir: &Path) -> Result<Vec<(PathBuf, fs::FileType)>, ReadError> {
     })
 }
 
+/// A name that is not UTF-8 gains a replacement character, which no rule allows.
+fn file_name(path: &Path) -> Cow<'_, str> {
+    path.file_name()
+        .map_or(Cow::Borrowed(""), OsStr::to_string_lossy)
+}
+
 /// Returns the rule a filename breaks, if any.
-fn check_filename(name: &OsStr) -> Option<(Rule, &'static str)> {
-    // A name that is not UTF-8 gains a replacement character, which no rule allows.
-    let name = name.to_string_lossy();
+fn check_filename(name: &str) -> Option<(Rule, &'static str)> {
     if name == PROMISE || name == DIRECTION {
         return None;
     }
@@ -172,7 +209,7 @@ fn check_filename(name: &OsStr) -> Option<(Rule, &'static str)> {
             "not a promise, direction or decision (.mdx) file",
         ));
     };
-    let Some((_, rest)) = stem.split_at_checked(ULID_LEN).filter(|(u, _)| is_ulid(u)) else {
+    let Some((_, rest)) = split_ulid(stem) else {
         return Some((
             Rule::DecisionUlid,
             "a decision filename must start with an uppercase ULID",
@@ -185,6 +222,12 @@ fn check_filename(name: &OsStr) -> Option<(Rule, &'static str)> {
         ));
     }
     None
+}
+
+/// Splits off the ULID that `stem` starts with, if it does.
+fn split_ulid(stem: &str) -> Option<(&str, &str)> {
+    stem.split_at_checked(ULID_LEN)
+        .filter(|(start, _)| is_ulid(start))
 }
 
 /// An uppercase ULID: 26 Crockford base32 characters. The first is at most 7,
@@ -213,7 +256,7 @@ mod tests {
     use super::*;
 
     fn rule(name: &str) -> Option<Rule> {
-        check_filename(OsStr::new(name)).map(|(rule, _)| rule)
+        check_filename(name).map(|(rule, _)| rule)
     }
 
     #[test]

@@ -159,3 +159,36 @@ fn invalid_rules_are_errors() {
         assert!(run.stderr.contains(expected), "{test}: {run:?}");
     }
 }
+
+#[test]
+fn every_rule_can_be_turned_off_alone() {
+    let files = [
+        ("pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-one.mdx", ""),
+        ("pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-two.mdx", ""),
+        ("pdd/01BX5ZZKBKACTAV9WEVGEMMVRZ.mdx", ""),
+        ("pdd/Bad_Name/direction.mdx", ""),
+        ("pdd/empty/", ""),
+        ("pdd/image.png", ""),
+        ("pdd/notes.mdx", ""),
+    ];
+    // `no-symlinks` is missing because creating one is not portable.
+    let ids = [
+        "root-promise",
+        "node-has-content",
+        "node-kebab-case",
+        "node-files-only",
+        "decision-ulid",
+        "decision-slug",
+        "decision-ulid-unique",
+    ];
+    for off in ids {
+        let config = format!("rules {{ [\"{off}\"] = \"off\" }}");
+        let mut files = files.to_vec();
+        files.push((".pdd.pkl", &config));
+        let run = Workspace::new(&format!("off-{off}"), &files).pdd("", &["lint"]);
+        for id in ids {
+            let reported = run.stdout.contains(&format!("[{id}]"));
+            assert_eq!(reported, id != off, "{off} off, {id}: {run:?}");
+        }
+    }
+}

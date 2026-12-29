@@ -14,7 +14,7 @@ fn valid_tree_passes() {
             ("pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-a-decision.mdx", ""),
             ("pdd/child/direction.mdx", ""),
             (
-                "pdd/child/grandchild/01ARZ3NDEKTSV4RRFFQ69G5FAV-a-decision.mdx",
+                "pdd/child/grand-child/01BX5ZZKBKACTAV9WEVGEMMVRZ-a-decision.mdx",
                 "",
             ),
         ],
@@ -53,14 +53,79 @@ pdd/named/notes.mdx: error: a decision filename must start with an uppercase ULI
     );
 }
 
+#[test]
+fn ulids_are_unique_across_the_tree() {
+    let workspace = Workspace::new(
+        "unique",
+        &[
+            ("pdd/promise.mdx", ""),
+            ("pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-one.mdx", ""),
+            ("pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-two.mdx", ""),
+            ("pdd/01BX5ZZKBKACTAV9WEVGEMMVRZ-other.mdx", ""),
+            ("pdd/child/01ARZ3NDEKTSV4RRFFQ69G5FAV_three.mdx", ""),
+            ("pdd/child/promise.mdx", ""),
+        ],
+    );
+    let run = workspace.pdd("", &["lint"]);
+    assert_eq!(run.status, Some(1));
+    assert_eq!(
+        run.stdout,
+        "\
+pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-two.mdx: error: the same ULID as pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-one.mdx [decision-ulid-unique]
+pdd/child/01ARZ3NDEKTSV4RRFFQ69G5FAV_three.mdx: error: the ULID must be followed by a hyphen and a kebab-case slug [decision-slug]
+pdd/child/01ARZ3NDEKTSV4RRFFQ69G5FAV_three.mdx: error: the same ULID as pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-one.mdx [decision-ulid-unique]
+"
+    );
+}
+
+#[test]
+fn directories_below_the_root_are_kebab_case() {
+    let workspace = Workspace::new(
+        "directories",
+        &[
+            (".pdd.pkl", "baseDirectory = \"My Tree\""),
+            ("My Tree/promise.mdx", ""),
+            ("My Tree/.hidden/promise.mdx", ""),
+            ("My Tree/Bad_Name/notes.mdx", ""),
+            ("My Tree/good-name-2/promise.mdx", ""),
+            ("My Tree/two--hyphens/promise.mdx", ""),
+        ],
+    );
+    let run = workspace.pdd("", &["lint"]);
+    assert_eq!(run.status, Some(1));
+    assert_eq!(
+        run.stdout,
+        "\
+My Tree/.hidden: error: the directory name is not kebab-case [node-kebab-case]
+My Tree/Bad_Name: error: the directory name is not kebab-case [node-kebab-case]
+My Tree/Bad_Name: error: the node has no promise, direction or decision [node-has-content]
+My Tree/Bad_Name/notes.mdx: error: a decision filename must start with an uppercase ULID [decision-ulid]
+My Tree/two--hyphens: error: the directory name is not kebab-case [node-kebab-case]
+"
+    );
+}
+
 #[cfg(unix)]
 #[test]
 fn symlinks_are_violations_and_not_followed() {
-    let workspace = Workspace::new("symlinks", &[("pdd/promise.mdx", "")]);
+    let decision = "01ARZ3NDEKTSV4RRFFQ69G5FAV-one.mdx";
+    let workspace = Workspace::new(
+        "symlinks",
+        &[("pdd/promise.mdx", ""), (&format!("pdd/{decision}"), "")],
+    );
     std::os::unix::fs::symlink(".", workspace.path("pdd/loop")).unwrap();
+    // Not a decision, so its ULID is not a duplicate.
+    let link = "pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-two.mdx";
+    std::os::unix::fs::symlink(decision, workspace.path(link)).unwrap();
     let run = workspace.pdd("", &["lint"]);
     assert_eq!(run.status, Some(1));
-    assert_eq!(run.stdout, "pdd/loop: error: a symlink [no-symlinks]\n");
+    assert_eq!(
+        run.stdout,
+        "\
+pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-two.mdx: error: a symlink [no-symlinks]
+pdd/loop: error: a symlink [no-symlinks]
+"
+    );
 }
 
 #[test]
