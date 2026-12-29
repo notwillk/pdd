@@ -1,0 +1,13 @@
+# `--jsonl` gives structured output
+
+Commands print text for reading by default. With `--jsonl`, a command prints its
+results to standard output as [JSON Lines](https://jsonlines.org), one object per
+line, and nothing else. No results means no output.
+
+Errors that stop a command are still text on standard error, and exit codes stay
+the same.
+
+Programs and agents can read results one at a time without parsing text. Fields
+can be added later, so readers should ignore ones they do not know. The tradeoff is
+that empty output looks the same whether there were no results or the command
+failed, so callers must check the exit code.
