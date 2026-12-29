@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+# Only its `.gitignore` matcher, used by src/ignore_files.rs.
+ignore = "0.4.35"
 # Only the evaluator: no networking, and all other access goes through src/config.rs.
 pklr = { version = "8.0.0", default-features = false, features = ["eval-core"] }
 # `preserve_order` because the order of the config file's `rules` matters.

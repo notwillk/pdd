@@ -19,7 +19,8 @@ last matching pattern wins, files in deeper directories override those above the
 and nothing inside an ignored directory can be included again.
 
 It differs from git in two ways, to catch mistakes. An invalid pattern is an error,
-and so is ignoring the whole tree.
+and so is ignoring the whole tree. A backslash inside `[...]` is not supported, and
+counts as invalid.
 
 `.gitignore` files are not read, so results do not depend on git. A `.pddignore`
 that is a symlink is not read either, as in git.
