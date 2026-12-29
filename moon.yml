@@ -4,7 +4,7 @@ tasks:
     command: "cargo fmt --all --check"
     options:
       cache: false
-  lint:
+  lint-cli:
     command: "cargo clippy --workspace --all-targets -- -D warnings"
     options:
       cache: false
@@ -20,10 +20,15 @@ tasks:
     command: "cargo run --quiet -- lint bootstrap"
     options:
       cache: false
+  lint:
+    command: noop
+    deps: ["~:lint-cli", "~:lint-bootstrap"]
+    options:
+      cache: false
 
   # Check levels (inherited from .moon/tasks/all.yml); deps here are added to
   # the inherited ones.
   check-quick:
     deps: ["~:format"]
   check-pre-commit:
-    deps: ["~:lint", "~:test", "~:build", "~:lint-bootstrap"]
+    deps: ["~:lint", "~:test", "~:build"]
