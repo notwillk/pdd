@@ -1,0 +1,12 @@
+# Config files can only read files next to them
+
+A Pkl config file is a program, so the CLI tool limits what it can do. It can
+import and read files in the directory containing the config file, and in the
+directories below that. Symlinks cannot lead outside it.
+
+Anything else makes the command fail: reading other files, writing files, reading
+environment variables, and importing or reading over the network, including Pkl
+packages.
+
+The tradeoff is that repositories cannot share configuration through a URL or a
+package. They need a local copy.
