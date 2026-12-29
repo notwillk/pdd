@@ -17,7 +17,7 @@ tasks:
     options:
       cache: false
   lint-bootstrap:
-    command: "cargo run --quiet -- lint bootstrap"
+    command: "cargo run --quiet -- lint"
     options:
       cache: false
   lint:

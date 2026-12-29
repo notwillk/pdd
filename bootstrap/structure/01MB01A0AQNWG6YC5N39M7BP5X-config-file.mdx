@@ -1,0 +1,19 @@
+# A repository is configured by `.pdd.pkl`
+
+A repository can have a `.pdd.pkl` file in its root directory, written in
+[Pkl](https://pkl-lang.org).
+
+It has one option so far. `baseDirectory` is the path of the tree's root node,
+relative to the directory containing `.pdd.pkl`. It defaults to `pdd`, and must be
+inside that directory. For example, this repository's is:
+
+```pkl
+baseDirectory = "bootstrap"
+```
+
+An unknown option is an error, so that misspelled ones are caught. Values that are
+not options must be marked `local`.
+
+Pkl supports includes, so teams can split the file to keep it readable and
+organized. It is also typed and validated, and programmable. The tradeoff is that
+it is less widely known than TOML or YAML.

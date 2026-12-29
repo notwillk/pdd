@@ -36,11 +36,19 @@ make devcontainer fix     # repair them
 
 ## Linting a tree
 
-`pdd lint [path]` checks a PDD tree's names and structure. The path defaults to
-`./pdd`. To check this repository's own tree:
+`pdd lint` checks a PDD tree's names and structure. The tree is `./pdd`, unless a
+`.pdd.pkl` file in the repository's root directory says otherwise:
+
+```pkl
+baseDirectory = "docs/pdd"
+```
+
+The command finds that file from any directory below it. Use `--config <path>` for
+a file somewhere else. This repository's [.pdd.pkl](.pdd.pkl) points to
+`bootstrap`, so this checks its own tree:
 
 ```bash
-cargo run -- lint bootstrap
+cargo run -- lint
 ```
 
 ## Checks
