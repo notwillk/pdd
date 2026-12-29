@@ -1,0 +1,8 @@
+# The path defaults to `pdd`
+
+The root node is the `pdd` directory unless another path is given. Tools look for
+`./pdd` relative to the current directory, so `pdd lint` checks `./pdd` and
+`pdd lint <path>` checks another root. This repository uses `pdd lint bootstrap`.
+
+This is predictable and needs no configuration. The tradeoff is that, without a
+path, a tool only works from the directory that contains `pdd`.
