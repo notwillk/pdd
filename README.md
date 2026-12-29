@@ -11,9 +11,9 @@ why. This repository is for developing:
 - a set of agent skills
 
 The project is at an early stage. The specification is being written. The CLI tool
-starts with `pdd lint`, which is specified but not built yet, and the skills are
-not defined yet. The source of truth is the
-[bootstrap directory](bootstrap/promise.mdx), which describes PDD in its own form.
+starts with `pdd lint`, and the skills are not defined yet. The source of truth is
+the [bootstrap directory](bootstrap/promise.mdx), which describes PDD in its own
+form.
 
 ## Getting started
 
@@ -32,6 +32,15 @@ container is created and repairs them when it starts. Inside the container:
 ```bash
 make devcontainer check   # report problems, change nothing
 make devcontainer fix     # repair them
+```
+
+## Linting a tree
+
+`pdd lint [path]` checks a PDD tree's names and structure. The path defaults to
+`./pdd`. To check this repository's own tree:
+
+```bash
+cargo run -- lint bootstrap
 ```
 
 ## Checks
