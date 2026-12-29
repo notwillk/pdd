@@ -36,6 +36,19 @@ impl fmt::Display for Violation {
     }
 }
 
+impl Violation {
+    /// The violation as `--jsonl` prints it. A path that is not UTF-8 gains
+    /// replacement characters.
+    pub fn to_json(&self) -> serde_json::Value {
+        serde_json::json!({
+            "path": self.path.to_string_lossy(),
+            "level": self.level.to_string(),
+            "rule": self.rule.id(),
+            "message": self.message,
+        })
+    }
+}
+
 /// The tree could not be read, so it was not fully checked.
 #[derive(Debug)]
 pub struct ReadError {

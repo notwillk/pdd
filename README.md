@@ -57,6 +57,9 @@ The [rule ids](bootstrap/cli/lint/01MB04HHFBYSP4SSR22S47V8E1-rule-ids.mdx) and
 [levels](bootstrap/cli/lint/01MB04HHFQPS21N5SPFNDNHMS7-rule-levels.mdx) are listed in the
 bootstrap. Use `--level <level>` to choose which rules to check.
 
+Use `--jsonl` to get each violation as a JSON object on its own line, for programs
+and agents.
+
 The command finds the config file from any directory below it. Use `--config <path>` for
 a file somewhere else. This repository's [.pdd.pkl](.pdd.pkl) points to
 `bootstrap`, so this checks its own tree:

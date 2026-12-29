@@ -3,5 +3,12 @@
 Each violation is one line on standard output, as
 `path: level: message [rule-id]`. Errors that stop lint go to standard error.
 
-Humans and agents can read the same report, and look up or configure a rule by its
-id. The tradeoff is that programs have to parse text. There is no JSON output yet.
+With `--jsonl`, each violation is an object with these string fields:
+
+```json
+{"path":"pdd/notes.mdx","level":"error","rule":"decision-ulid","message":"a decision filename must start with an uppercase ULID"}
+```
+
+Humans and agents can look up or configure a rule by its id. Programs should rely
+on `rule`, not on `message`, which is for people. The tradeoff is that the wording
+of messages can change at any time.

@@ -8,7 +8,7 @@ use std::process::ExitCode;
 use pdd::rule::Level;
 
 const USAGE: &str = "\
-Usage: pdd lint [--config <path>] [--level <level>]
+Usage: pdd lint [--config <path>] [--level <level>] [--jsonl]
 
 Commands:
   lint  Check a PDD tree's names and structure.
@@ -19,6 +19,8 @@ Options:
                    tree is ./pdd.
   --level <level>  Check the rules that are at least this severe: error, warn,
                    info or debug. The default is warn.
+  --jsonl          Print each violation as a JSON object on its own line, and
+                   nothing if there are none.
 
 Exit status: 0 if no error rule is violated, 1 if one is, 2 if lint could not
 check the tree.";
@@ -30,6 +32,7 @@ const EXIT_ERROR: u8 = 2;
 struct LintOptions {
     config: Option<PathBuf>,
     level: Option<Level>,
+    jsonl: bool,
 }
 
 fn main() -> ExitCode {
@@ -58,13 +61,16 @@ fn parse_args(args: &[OsString]) -> Option<LintOptions> {
         return None;
     }
     let mut parsed = LintOptions::default();
-    for option in options.chunks(2) {
-        let [name, value] = option else { return None };
-        match name.to_str()? {
-            "--config" if parsed.config.is_none() => parsed.config = Some(PathBuf::from(value)),
-            "--level" if parsed.level.is_none() => {
-                parsed.level = Some(value.to_str()?.parse().ok()?);
+    let mut options = options.iter();
+    while let Some(option) = options.next() {
+        match option.to_str()? {
+            "--config" if parsed.config.is_none() => {
+                parsed.config = Some(PathBuf::from(options.next()?));
             }
+            "--level" if parsed.level.is_none() => {
+                parsed.level = Some(options.next()?.to_str()?.parse().ok()?);
+            }
+            "--jsonl" if !parsed.jsonl => parsed.jsonl = true,
             _ => return None,
         }
     }
@@ -75,14 +81,18 @@ fn lint(options: LintOptions) -> Result<ExitCode, Box<dyn std::error::Error>> {
     let project = pdd::config::find_project(&env::current_dir()?, options.config.as_deref())?;
     let threshold = options.level.unwrap_or(Level::Warn);
     let violations = pdd::lint::lint(&project.tree, &project.levels, threshold)?;
-    if violations.is_empty() {
+    if options.jsonl {
+        for violation in &violations {
+            println!("{}", violation.to_json());
+        }
+    } else if violations.is_empty() {
         println!("{}: no violations", project.tree.display());
-        return Ok(ExitCode::SUCCESS);
+    } else {
+        for violation in &violations {
+            println!("{violation}");
+        }
+        eprintln!("violations: {}", violations.len());
     }
-    for violation in &violations {
-        println!("{violation}");
-    }
-    eprintln!("violations: {}", violations.len());
     let failed = violations.iter().any(|v| v.level == Level::Error);
     Ok(if failed {
         ExitCode::FAILURE
