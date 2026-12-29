@@ -16,10 +16,14 @@ tasks:
     command: "cargo build --workspace"
     options:
       cache: false
+  lint-bootstrap:
+    command: "cargo run --quiet -- lint bootstrap"
+    options:
+      cache: false
 
   # Check levels (inherited from .moon/tasks/all.yml); deps here are added to
   # the inherited ones.
   check-quick:
     deps: ["~:format"]
   check-pre-commit:
-    deps: ["~:lint", "~:test", "~:build"]
+    deps: ["~:lint", "~:test", "~:build", "~:lint-bootstrap"]

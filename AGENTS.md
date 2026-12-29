@@ -15,7 +15,7 @@ instead of silently diverging.
 ## Rust checks
 
 - Run `make check quick` while editing. Use `cargo fmt --all` to apply formatting.
-- Run `make check pre-commit` before committing. It checks formatting, runs Clippy with warnings denied, tests the workspace and builds it.
+- Run `make check pre-commit` before committing. It checks formatting, runs Clippy with warnings denied, tests the workspace, builds it and runs `pdd lint` on `bootstrap/`.
 - CI runs `make check review` on pull requests and `make check pre-merge` on pushes to `main`. If a merge queue is added, it should run `pre-merge` too. Each level includes the previous one.
 
 The Makefile dispatches to Moon. Define shared check levels in
