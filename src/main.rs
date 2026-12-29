@@ -80,7 +80,7 @@ fn parse_args(args: &[OsString]) -> Option<LintOptions> {
 fn lint(options: LintOptions) -> Result<ExitCode, Box<dyn std::error::Error>> {
     let project = pdd::config::find_project(&env::current_dir()?, options.config.as_deref())?;
     let threshold = options.level.unwrap_or(Level::Warn);
-    let violations = pdd::lint::lint(&project.tree, &project.levels, threshold)?;
+    let violations = pdd::lint::lint(&project, threshold)?;
     if options.jsonl {
         for violation in &violations {
             println!("{}", violation.to_json());

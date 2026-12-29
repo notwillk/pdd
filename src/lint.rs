@@ -8,6 +8,8 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use crate::config::Project;
+use crate::ignore_files::{self, IgnoreFiles};
 use crate::rule::{Level, Rule, RuleLevels};
 
 const PROMISE: &str = "promise.mdx";
@@ -49,46 +51,93 @@ impl Violation {
     }
 }
 
-/// The tree could not be read, so it was not fully checked.
+/// The tree could not be checked, or not fully.
 #[derive(Debug)]
-pub struct ReadError {
-    pub path: PathBuf,
-    pub source: io::Error,
+pub enum LintError {
+    Read {
+        path: PathBuf,
+        source: io::Error,
+    },
+    /// A `.pddignore` file has an invalid pattern.
+    Pattern {
+        path: PathBuf,
+        line: usize,
+        pattern: String,
+        message: String,
+    },
+    /// A `.pddignore` file ignores the whole tree.
+    TreeIgnored {
+        tree: PathBuf,
+    },
 }
 
-impl fmt::Display for ReadError {
+impl fmt::Display for LintError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "cannot read {}: {}", self.path.display(), self.source)
+        match self {
+            Self::Read { path, source } => write!(f, "cannot read {}: {source}", path.display()),
+            Self::Pattern {
+                path,
+                line,
+                pattern,
+                message,
+            } => write!(
+                f,
+                "{}:{line}: invalid pattern `{pattern}`: {message}",
+                path.display()
+            ),
+            Self::TreeIgnored { tree } => write!(
+                f,
+                "a {} file ignores the whole tree, {}",
+                ignore_files::FILE_NAME,
+                tree.display()
+            ),
+        }
     }
 }
 
-impl std::error::Error for ReadError {
+impl std::error::Error for LintError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        Some(&self.source)
+        match self {
+            Self::Read { source, .. } => Some(source),
+            Self::Pattern { .. } | Self::TreeIgnored { .. } => None,
+        }
     }
 }
 
-/// Checks the tree whose root node is `root` against the rules that are at least
-/// as severe as `threshold`. Returns every violation, with each node's own
-/// violations before those of its children.
-pub fn lint(
-    root: &Path,
-    levels: &RuleLevels,
-    threshold: Level,
-) -> Result<Vec<Violation>, ReadError> {
+/// Checks the project's tree against the rules that are at least as severe as
+/// `threshold`. Returns every violation, with each node's own violations before
+/// those of its children.
+pub fn lint(project: &Project, threshold: Level) -> Result<Vec<Violation>, LintError> {
+    // The `.pddignore` files above the tree apply to it too.
+    let mut ignored = IgnoreFiles::default();
+    let mut directory = project.directory.clone();
+    let mut directory_name = OsStr::new("");
+    for name in &project.tree_in_directory {
+        ignored.enter(directory_name, &directory)?;
+        if ignored.is_ignored(name, true) {
+            return Err(LintError::TreeIgnored {
+                tree: project.tree.clone(),
+            });
+        }
+        directory.push(name);
+        directory_name = name;
+    }
+
     let mut linter = Linter {
-        levels,
+        levels: &project.levels,
         threshold,
+        ignored,
         decisions: HashMap::new(),
         violations: Vec::new(),
     };
-    linter.node(root, true)?;
+    linter.node(&project.tree, directory_name, true)?;
     Ok(linter.violations)
 }
 
 struct Linter<'a> {
     levels: &'a RuleLevels,
     threshold: Level,
+    ignored: IgnoreFiles,
     /// The first decision found with each ULID.
     decisions: HashMap<String, PathBuf>,
     violations: Vec<Violation>,
@@ -109,15 +158,25 @@ impl Linter<'_> {
         }
     }
 
-    fn node(&mut self, node: &Path, is_root: bool) -> Result<(), ReadError> {
+    /// Checks a node and those below it. `name` is its name in the directory above.
+    fn node(&mut self, node: &Path, name: &OsStr, is_root: bool) -> Result<(), LintError> {
+        let entries = read_entries(node)?;
+        self.ignored.enter(name, node)?;
         let mut children = Vec::new();
         let mut files = Vec::new();
         let mut has_promise = false;
         let mut has_node_file = false;
 
-        for (path, file_type) in read_entries(node)? {
+        for (path, file_type) in entries {
+            let raw_name = path.file_name().unwrap_or_default();
+            if self.ignored.is_ignored(raw_name, file_type.is_dir()) {
+                continue;
+            }
             if file_type.is_dir() {
                 children.push(path);
+                continue;
+            }
+            if file_type.is_file() && raw_name == ignore_files::FILE_NAME {
                 continue;
             }
             let name = file_name(&path);
@@ -166,8 +225,9 @@ impl Linter<'_> {
             }
         }
         for child in children {
-            self.node(&child, false)?;
+            self.node(&child, child.file_name().unwrap_or_default(), false)?;
         }
+        self.ignored.leave();
         Ok(())
     }
 
@@ -188,7 +248,7 @@ impl Linter<'_> {
 }
 
 /// Lists a directory's entries sorted by path, so reports are repeatable.
-fn read_entries(dir: &Path) -> Result<Vec<(PathBuf, fs::FileType)>, ReadError> {
+fn read_entries(dir: &Path) -> Result<Vec<(PathBuf, fs::FileType)>, LintError> {
     let read = || {
         let mut entries = fs::read_dir(dir)?
             .map(|entry| {
@@ -199,7 +259,7 @@ fn read_entries(dir: &Path) -> Result<Vec<(PathBuf, fs::FileType)>, ReadError> {
         entries.sort_by(|a, b| a.0.cmp(&b.0));
         Ok(entries)
     };
-    read().map_err(|source| ReadError {
+    read().map_err(|source| LintError::Read {
         path: dir.to_path_buf(),
         source,
     })

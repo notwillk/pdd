@@ -31,9 +31,14 @@ const STACK_SIZE: usize = 8 * 1024 * 1024;
 /// What the config file, or its absence, says about a repository.
 #[derive(Debug)]
 pub struct Project {
+    /// The directory containing the config file, or the current directory. Relative
+    /// to the current directory if it is inside it.
+    pub directory: PathBuf,
     /// The root node of the tree, relative to the current directory if the tree is
     /// inside it.
     pub tree: PathBuf,
+    /// The path from `directory` to `tree`, with symlinks resolved.
+    pub tree_in_directory: PathBuf,
     pub levels: RuleLevels,
 }
 
@@ -105,19 +110,23 @@ pub fn find_project(current_dir: &Path, config: Option<&Path>) -> Result<Project
     let tree = directory.join(options.base_directory);
     // A config file or a symlink from an untrusted repository must not point the
     // tool at the rest of the disk.
-    if !canonicalize(&tree)?.starts_with(canonicalize(directory)?) {
+    let real_tree = canonicalize(&tree)?;
+    let Ok(tree_in_directory) = real_tree.strip_prefix(canonicalize(directory)?) else {
         return Err(ConfigError::Outside {
             tree,
             directory: directory.to_path_buf(),
         });
-    }
+    };
     let tree = match tree.strip_prefix(current_dir) {
         Ok(relative) if relative.as_os_str().is_empty() => PathBuf::from("."),
         Ok(relative) => relative.to_path_buf(),
         Err(_) => tree,
     };
+    let directory = directory.strip_prefix(current_dir).unwrap_or(directory);
     Ok(Project {
+        directory: directory.to_path_buf(),
         tree,
+        tree_in_directory: tree_in_directory.to_path_buf(),
         levels: options.levels,
     })
 }

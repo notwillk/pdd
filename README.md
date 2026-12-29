@@ -57,6 +57,10 @@ The [rule ids](bootstrap/cli/lint/01MB04HHFBYSP4SSR22S47V8E1-rule-ids.mdx) and
 [levels](bootstrap/cli/lint/01MB04HHFQPS21N5SPFNDNHMS7-rule-levels.mdx) are listed in the
 bootstrap. Use `--level <level>` to choose which rules to check.
 
+To keep other files in the tree, such as images, list them in a `.pddignore` file. It has
+the same syntax as `.gitignore`, and [works in any directory](bootstrap/structure/01MB062X6QGGNZ7BNQGEAYT6KF-pddignore.mdx)
+from the one containing `.pdd.pkl` down.
+
 Use `--jsonl` to get each violation as a JSON object on its own line, for programs
 and agents.
 

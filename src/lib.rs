@@ -2,5 +2,6 @@
 //! `bootstrap/`.
 
 pub mod config;
+mod ignore_files;
 pub mod lint;
 pub mod rule;
