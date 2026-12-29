@@ -10,8 +10,9 @@ why. This repository is for developing:
 - a CLI tool
 - a set of agent skills
 
-The project is at an early stage: the specification is being written, and the CLI
-tool and skills are not defined yet. The source of truth is the
+The project is at an early stage. The specification is being written. The CLI tool
+starts with `pdd lint`, which is specified but not built yet, and the skills are
+not defined yet. The source of truth is the
 [bootstrap directory](bootstrap/promise.mdx), which describes PDD in its own form.
 
 ## Getting started

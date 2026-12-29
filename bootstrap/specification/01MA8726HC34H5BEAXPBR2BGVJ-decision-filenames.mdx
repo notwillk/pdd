@@ -1,8 +1,10 @@
-# Decision filenames start with a ULID
+# Decision filenames are a ULID and a slug
 
-A decision's filename must start with a
-[ULID](https://github.com/ulid/spec), for example
+A decision's filename is an uppercase [ULID](https://github.com/ulid/spec), a
+hyphen, a kebab-case slug and `.mdx`, for example
 `01ARZ3NDEKTSV4RRFFQ69G5FAV-parsable-and-agent-enforced.mdx`.
 
-An `.mdx` file that is not `promise.mdx` or `direction.mdx` and does not start
-with a ULID is invalid.
+The slug is lowercase letters and digits, in words separated by single hyphens.
+
+Any other `.mdx` filename is invalid, apart from `promise.mdx` and
+`direction.mdx`.
