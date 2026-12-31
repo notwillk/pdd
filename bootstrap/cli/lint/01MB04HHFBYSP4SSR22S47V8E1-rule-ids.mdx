@@ -13,6 +13,7 @@ not change once released, because config files depend on them.
 | `detail-ulid` | A detail's filename starts with an uppercase ULID. |
 | `detail-slug` | The ULID is followed by a hyphen and a kebab-case slug. |
 | `detail-ulid-unique` | No two details in the tree start with the same ULID. |
+| `detail-slug-unique` | No two details in the same node have the same slug. |
 
 One id per check lets each be configured alone. The tradeoff is more names to
 learn than one per specification detail.

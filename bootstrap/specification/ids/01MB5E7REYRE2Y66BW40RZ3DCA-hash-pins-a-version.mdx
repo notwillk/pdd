@@ -1,0 +1,23 @@
+# A hash pins the version of an entity
+
+An ID can include a hash of the entity's source:
+
+```text
+pdd:detail:payments/<ulid>-refunds.mdx?sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+```
+
+What is hashed is the exact bytes of the entity: the whole file, or for an entity
+inside a file, from the start of the tag that defines it to the end of that tag's
+element.
+
+The algorithm is `sha256`, the only one so far. The hash is written in full, as 64
+lowercase hexadecimal digits.
+
+When the hash does not match the entity, the ID is stale. Tools must report that, and
+must not silently use the version they found.
+
+An ID without a hash means whatever version is there now, so what it refers to cannot
+be cached.
+
+Any tool can compute the hash without understanding the entity. The tradeoff is that
+every edit makes the hash stale, even one that only changes the formatting.
