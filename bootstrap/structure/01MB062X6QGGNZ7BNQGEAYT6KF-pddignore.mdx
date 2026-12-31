@@ -1,4 +1,4 @@
-# `.pddignore` files leave files out of the tree
+# `.pddignore` files leave files out of the <pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#tree" />
 
 A `.pddignore` file lists patterns in the same syntax as `.gitignore`:
 
@@ -8,23 +8,28 @@ A `.pddignore` file lists patterns in the same syntax as `.gitignore`:
 !logo.png
 ```
 
-Files and directories that match are not part of the tree. No rule applies to
-them, and they do not count towards one: an ignored `promise.mdx` does not give its
-node content.
+Files and directories that match are not part of the
+<pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#tree" />. No
+<pdd.term ref="pdd:term:cli/lint/<ulid>-rule-ids.mdx#rule" /> applies to them, and they do
+not count towards one: an ignored `promise.mdx` does not give its
+<pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#node" /> content.
 
-There can be many `.pddignore` files: in the directory containing `.pdd.pkl` (or
-the current directory, if there is no config file), in the tree, and in every
-directory in between. Patterns are relative to the file they are in. As in git, the
-last matching pattern wins, files in deeper directories override those above them,
-and nothing inside an ignored directory can be included again.
+There can be many `.pddignore` files: in the directory containing `.pdd.pkl` (or the
+current directory, if there is no config file), in the
+<pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#tree" />, and in every
+directory in between. Patterns are relative to the file they are in. As in git, the last
+matching pattern wins, files in deeper directories override those above them, and nothing
+inside an ignored directory can be included again.
 
-It differs from git in two ways, to catch mistakes. An invalid pattern is an error,
-and so is ignoring the whole tree. A backslash inside `[...]` is not supported, and
-counts as invalid.
+It differs from git in two ways, to catch mistakes. An invalid pattern is an error, and so
+is ignoring the whole
+<pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#tree" />. A backslash
+inside `[...]` is not supported, and counts as invalid.
 
 `.gitignore` files are not read, so results do not depend on git. A `.pddignore`
 that is a symlink is not read either, as in git.
 
-People already know the syntax, and can keep images and notes next to the details
-they belong to. The tradeoff is that a pattern can hide a mistake, such as a
-misnamed detail.
+People already know the syntax, and can keep images and notes next to the
+<pdd.term ref="pdd:term:specification/<ulid>-node-files.mdx#detail">details</pdd.term>
+they belong to. The tradeoff is that a pattern can hide a mistake, such as a misnamed
+<pdd.term ref="pdd:term:specification/<ulid>-node-files.mdx#detail" />.

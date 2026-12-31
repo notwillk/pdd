@@ -1,8 +1,15 @@
-# Symlinks are violations
+# Symlinks are <pdd.term ref="pdd:term:cli/lint/<ulid>-one-line-per-violation.mdx#violation">violations</pdd.term>
 
-A symlink inside the tree violates the `no-symlinks` rule. Lint never follows it,
-even when that rule is not checked. The root path itself may be a symlink, as long
-as it stays inside the directory it is relative to.
+A symlink inside the
+<pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#tree" /> violates the
+`no-symlinks` <pdd.term ref="pdd:term:cli/lint/<ulid>-rule-ids.mdx#rule" />. Lint never
+follows it, even when that <pdd.term ref="pdd:term:cli/lint/<ulid>-rule-ids.mdx#rule" />
+is not checked. The root path itself may be a symlink, as long as it stays inside the
+directory it is relative to.
 
-This avoids endless loops and keeps every node's content in the tree. The
-tradeoff is that nodes cannot share files through links.
+This avoids endless loops and keeps every
+<pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#node" />'s content in
+the <pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#tree" />. The
+tradeoff is that
+<pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#node">nodes</pdd.term>
+cannot share files through links.

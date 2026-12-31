@@ -1,27 +1,30 @@
-# Every lint rule has an id
+# Every lint <pdd.term ref="#rule" /> has an id
 
-Each rule has a unique, kebab-case id. Reports and the config file use it. Ids do
-not change once released, because config files depend on them.
+Each
+<pdd.term id="rule" definition="A requirement of the specification that a tree can be checked against.">rule</pdd.term>
+has a unique, kebab-case id. Reports and the config file use it. Ids do not change once
+released, because config files depend on them.
 
-| Id | Rule |
+| Id | <pdd.term ref="#rule">Rule</pdd.term> |
 | --- | --- |
-| `root-promise` | The root node has a `promise.mdx`. |
-| `node-has-content` | Every node below the root has a promise, direction or detail. |
+| `root-promise` | The root <pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#node" /> has a `promise.mdx`. |
+| `node-has-content` | Every <pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#node" /> below the root has a <pdd.term ref="pdd:term:specification/<ulid>-node-files.mdx#promise" />, <pdd.term ref="pdd:term:specification/<ulid>-node-files.mdx#direction" /> or <pdd.term ref="pdd:term:specification/<ulid>-node-files.mdx#detail" />. |
 | `node-kebab-case` | Every directory below the root has a kebab-case name. |
-| `node-files-only` | Every file is a promise, a direction, another `.mdx` file or a `.pddignore`. |
-| `no-symlinks` | The tree contains no symlinks. |
-| `detail-ulid` | A detail's filename starts with an uppercase ULID. |
+| `node-files-only` | Every file is a <pdd.term ref="pdd:term:specification/<ulid>-node-files.mdx#promise" />, a <pdd.term ref="pdd:term:specification/<ulid>-node-files.mdx#direction" />, another `.mdx` file or a `.pddignore`. |
+| `no-symlinks` | The <pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#tree" /> contains no symlinks. |
+| `detail-ulid` | A <pdd.term ref="pdd:term:specification/<ulid>-node-files.mdx#detail" />'s filename starts with an uppercase ULID. |
 | `detail-slug` | The ULID is followed by a hyphen and a kebab-case slug. |
-| `detail-ulid-unique` | No two details in the tree start with the same ULID. |
-| `detail-slug-unique` | No two details in the same node have the same slug. |
+| `detail-ulid-unique` | No two <pdd.term ref="pdd:term:specification/<ulid>-node-files.mdx#detail">details</pdd.term> in the <pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#tree" /> start with the same ULID. |
+| `detail-slug-unique` | No two <pdd.term ref="pdd:term:specification/<ulid>-node-files.mdx#detail">details</pdd.term> in the same <pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#node" /> have the same slug. |
 | `mdx-valid` | Every `.mdx` file is valid MDX. |
 | `component-known` | Every component is one that PDD defines. |
 | `term-valid` | Every `pdd.term` has either a kebab-case `id`, a `definition` and wording, or only a `ref`. |
-| `term-defined-in-detail` | Terms are only defined in details. |
-| `local-id-unique` | No two entities in a file have the same local identifier. |
+| `term-defined-in-detail` | <pdd.term ref="pdd:term:specification/entities/<ulid>-term.mdx#term">Terms</pdd.term> are only defined in <pdd.term ref="pdd:term:specification/<ulid>-node-files.mdx#detail">details</pdd.term>. |
+| `local-id-unique` | No two <pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity">entities</pdd.term> in a file have the same local identifier. |
 | `ref-valid` | Every `ref` is a valid ID, or `#` and a local identifier. |
-| `ref-found` | Every `ref` matches exactly one entity in the tree. |
-| `ref-current` | A hash in a `ref` matches the entity. |
+| `ref-found` | Every `ref` matches exactly one <pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity" /> in the <pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#tree" />. |
+| `ref-current` | A hash in a `ref` matches the <pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity" />. |
 
-One id per check lets each be configured alone. The tradeoff is more names to
-learn than one per specification detail.
+One id per check lets each be configured alone. The tradeoff is more names to learn than
+one per specification
+<pdd.term ref="pdd:term:specification/<ulid>-node-files.mdx#detail" />.
