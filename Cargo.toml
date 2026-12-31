@@ -6,7 +6,11 @@ edition = "2024"
 [dependencies]
 # Only its `.gitignore` matcher, used by src/ignore_files.rs.
 ignore = "0.4.35"
+# Parses MDX, without running or checking JavaScript.
+markdown = "1.0.0"
 # Only the evaluator: no networking, and all other access goes through src/config.rs.
 pklr = { version = "8.0.0", default-features = false, features = ["eval-core"] }
 # `preserve_order` because the order of the config file's `rules` matters.
 serde_json = { version = "1", features = ["preserve_order"] }
+# Hashes entities, to check the hashes in IDs.
+sha2 = "0.11.3"

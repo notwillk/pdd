@@ -11,7 +11,7 @@ const USAGE: &str = "\
 Usage: pdd lint [--config <path>] [--level <level>] [--jsonl]
 
 Commands:
-  lint  Check a PDD tree's names and structure.
+  lint  Check a PDD tree's names, structure and entities.
 
 Options:
   --config <path>  Use this config file. By default, .pdd.pkl is searched for in

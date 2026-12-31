@@ -15,10 +15,18 @@ pub enum Rule {
     DetailSlug,
     DetailUlidUnique,
     DetailSlugUnique,
+    MdxValid,
+    ComponentKnown,
+    TermValid,
+    TermDefinedInDetail,
+    LocalIdUnique,
+    RefValid,
+    RefFound,
+    RefCurrent,
 }
 
 impl Rule {
-    pub const ALL: [Rule; 9] = [
+    pub const ALL: [Rule; 17] = [
         Rule::RootPromise,
         Rule::NodeHasContent,
         Rule::NodeKebabCase,
@@ -28,6 +36,14 @@ impl Rule {
         Rule::DetailSlug,
         Rule::DetailUlidUnique,
         Rule::DetailSlugUnique,
+        Rule::MdxValid,
+        Rule::ComponentKnown,
+        Rule::TermValid,
+        Rule::TermDefinedInDetail,
+        Rule::LocalIdUnique,
+        Rule::RefValid,
+        Rule::RefFound,
+        Rule::RefCurrent,
     ];
 
     pub fn id(self) -> &'static str {
@@ -41,6 +57,14 @@ impl Rule {
             Rule::DetailSlug => "detail-slug",
             Rule::DetailUlidUnique => "detail-ulid-unique",
             Rule::DetailSlugUnique => "detail-slug-unique",
+            Rule::MdxValid => "mdx-valid",
+            Rule::ComponentKnown => "component-known",
+            Rule::TermValid => "term-valid",
+            Rule::TermDefinedInDetail => "term-defined-in-detail",
+            Rule::LocalIdUnique => "local-id-unique",
+            Rule::RefValid => "ref-valid",
+            Rule::RefFound => "ref-found",
+            Rule::RefCurrent => "ref-current",
         }
     }
 }
