@@ -3,6 +3,7 @@
 
 pub mod config;
 mod entities;
+mod hash;
 mod id;
 mod ignore_files;
 pub mod lint;

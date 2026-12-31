@@ -1,9 +1,9 @@
 //! IDs of entities. The format is specified in `bootstrap/specification/ids/`.
 
+use crate::hash::Hash;
+
 /// What can stand for the ULID in an ID's path.
 pub const ULID_PLACEHOLDER: &str = "<ulid>";
-
-const SHA256_LEN: usize = 64;
 
 /// The value of a `ref`.
 #[derive(Debug, PartialEq, Eq)]
@@ -17,7 +17,7 @@ pub enum Reference {
 pub struct Id {
     pub entity_type: EntityType,
     pub path: String,
-    pub sha256: Option<String>,
+    pub hash: Option<Hash>,
     /// Set if the entity is inside a file.
     pub local: Option<String>,
 }
@@ -76,8 +76,8 @@ impl Id {
             return Err("it has no local identifier".to_string());
         }
 
-        let (path, sha256) = match rest.split_once('?') {
-            Some((path, hash)) => (path, Some(sha256(hash)?)),
+        let (path, hash) = match rest.split_once('?') {
+            Some((path, hash)) => (path, Some(Hash::parse(hash)?)),
             None => (rest, None),
         };
         if path.split('/').any(|name| matches!(name, "" | "." | "..")) {
@@ -86,7 +86,7 @@ impl Id {
         Ok(Id {
             entity_type,
             path: path.to_string(),
-            sha256,
+            hash,
             local,
         })
     }
@@ -98,15 +98,6 @@ fn local_identifier(text: &str) -> Result<String, String> {
     } else {
         Err(format!("the local identifier `{text}` is not kebab-case"))
     }
-}
-
-fn sha256(text: &str) -> Result<String, String> {
-    text.strip_prefix("sha256=")
-        .filter(|hash| {
-            hash.len() == SHA256_LEN && hash.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))
-        })
-        .map(str::to_string)
-        .ok_or_else(|| "the hash is not `sha256=` and 64 lowercase hex digits".to_string())
 }
 
 /// Lowercase letters and digits, in words separated by single hyphens.
@@ -123,13 +114,13 @@ pub fn is_kebab_case(s: &str) -> bool {
 mod tests {
     use super::*;
 
-    const HASH: &str = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+    const HASH: &str = "xxh3-64=LQaABTjTlMI";
 
-    fn id(entity_type: EntityType, path: &str, sha256: Option<&str>, local: Option<&str>) -> Id {
+    fn id(entity_type: EntityType, path: &str, hash: Option<&str>, local: Option<&str>) -> Id {
         Id {
             entity_type,
             path: path.to_string(),
-            sha256: sha256.map(str::to_string),
+            hash: hash.map(|hash| Hash::parse(hash).unwrap()),
             local: local.map(str::to_string),
         }
     }
@@ -147,11 +138,11 @@ mod tests {
                 id(Direction, "cli/direction.mdx", None, None),
             ),
             (
-                format!("pdd:detail:a/b/<ulid>-c.mdx?sha256={HASH}"),
+                format!("pdd:detail:a/b/<ulid>-c.mdx?{HASH}"),
                 id(Detail, "a/b/<ulid>-c.mdx", Some(HASH), None),
             ),
             (
-                format!("pdd:term:a.mdx?sha256={HASH}#root-node"),
+                format!("pdd:term:a.mdx?{HASH}#root-node"),
                 id(Term, "a.mdx", Some(HASH), Some("root-node")),
             ),
         ] {
@@ -165,7 +156,6 @@ mod tests {
 
     #[test]
     fn rejects_invalid_references() {
-        let upper = HASH.to_uppercase();
         for text in [
             "",
             "#",
@@ -187,10 +177,8 @@ mod tests {
             "pdd:detail:a.mdx#a",
             "pdd:term:a.mdx?#a",
             "pdd:term:a.mdx?sha256=abc123#a",
-            &format!("pdd:term:a.mdx?sha256={upper}#a"),
-            &format!("pdd:term:a.mdx?sha1={HASH}#a"),
-            &format!("pdd:term:a.mdx?sha256={HASH}&sha256={HASH}#a"),
-            &format!("pdd:term:a.mdx#a?sha256={HASH}"),
+            &format!("pdd:term:a.mdx?{HASH}&{HASH}#a"),
+            &format!("pdd:term:a.mdx#a?{HASH}"),
         ] {
             assert!(Reference::parse(text).is_err(), "{text}");
         }

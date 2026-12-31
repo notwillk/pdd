@@ -3,8 +3,8 @@
 use markdown::mdast::{AttributeContent, AttributeValue, Node};
 use markdown::message::{Message, Place};
 use markdown::{Constructs, ParseOptions};
-use sha2::{Digest, Sha256};
 
+use crate::hash::Hashes;
 use crate::time_limit;
 
 /// A use of a component, such as `<pdd.term ref="#node" />`.
@@ -15,9 +15,9 @@ pub struct Component {
     /// Whether it has an `id` and anything inside it, other than whitespace and
     /// JavaScript.
     pub has_content: bool,
-    /// The hash of its exact source, from the start of its tag to its end. Empty if
-    /// it has no `id`, because only definitions need one.
-    pub sha256: String,
+    /// The hashes of its exact source, from the start of its tag to its end. Only
+    /// definitions need them, so they are missing if it has no `id`.
+    pub hashes: Option<Hashes>,
     /// Those with a quoted value. Reading others would mean running JavaScript.
     attributes: Vec<(String, String)>,
 }
@@ -79,11 +79,7 @@ fn parse(text: &str) -> Result<Vec<Component>, MdxError> {
                 name: name.clone(),
                 line: node.position().map_or(1, |position| position.start.line),
                 has_content: defines && has_content(node),
-                sha256: if defines {
-                    sha256(source(text, node))
-                } else {
-                    String::new()
-                },
+                hashes: defines.then(|| Hashes::of(source(text, node).as_bytes())),
                 attributes,
             });
         }
@@ -115,11 +111,6 @@ fn source<'a>(text: &'a str, node: &Node) -> &'a str {
     node.position()
         .and_then(|position| text.get(position.start.offset..position.end.offset))
         .unwrap_or_default()
-}
-
-fn sha256(text: &str) -> String {
-    let hash = Sha256::digest(text.as_bytes());
-    hash.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 /// MDX takes a name for an HTML element if it starts with a lowercase letter and
@@ -254,6 +245,10 @@ mod tests {
         assert!(!parse("<A id=\"a\" />").unwrap()[0].has_content);
     }
 
+    fn hashes(source: &str) -> Option<Hashes> {
+        Some(Hashes::of(source.as_bytes()))
+    }
+
     #[test]
     fn hashes_the_exact_source() {
         let element = "<A id=\"a\">é, 日本  and\t<B id=\"b\">more</B></A>";
@@ -269,17 +264,17 @@ mod tests {
         ] {
             let text = format!("{before}{element}{after}");
             let components = parse(&text).unwrap();
-            assert_eq!(components[0].sha256, sha256(element), "{text:?}");
+            assert_eq!(components[0].hashes, hashes(element), "{text:?}");
             assert_eq!(
-                components[1].sha256,
-                sha256("<B id=\"b\">more</B>"),
+                components[1].hashes,
+                hashes("<B id=\"b\">more</B>"),
                 "{text:?}"
             );
         }
         let lines = "<A id=\"a\">\r\n  é\r\n</A>";
         let text = format!("a\r\n\r\n{lines}\r\n\r\nb\r\n");
-        assert_eq!(parse(&text).unwrap()[0].sha256, sha256(lines));
-        assert_eq!(parse("<A />").unwrap()[0].sha256, "");
+        assert_eq!(parse(&text).unwrap()[0].hashes, hashes(lines));
+        assert_eq!(parse("<A />").unwrap()[0].hashes, None);
     }
 
     #[test]

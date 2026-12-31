@@ -23,10 +23,13 @@ fn assert_violations(run: &Run, expected: &str) {
 
 #[test]
 fn terms_can_be_mentioned_anywhere() {
-    // `sha256sum` of the definition of `node` in `TWO`.
-    let hash = "337fd6dd9de6f85563a798732632c143d6b4ed75c6bdefc2926d91271793e4c5";
+    // Hashes of the definition of `node` in `TWO`, from xxHash's own C code and
+    // from `sha256sum`.
+    let xxh3 = "xxh3-64=r2QCpPBQO-w";
+    let sha256 = "sha256=337fd6dd9de6f85563a798732632c143d6b4ed75c6bdefc2926d91271793e4c5";
     let by_name = format!(
-        "<pdd.term ref=\"pdd:term:child/01BX5ZZKBKACTAV9WEVGEMMVRZ-two.mdx?sha256={hash}#node\" />"
+        "<pdd.term ref=\"pdd:term:child/01BX5ZZKBKACTAV9WEVGEMMVRZ-two.mdx?{xxh3}#node\" /> \
+         <pdd.term ref=\"pdd:term:child/<ulid>-two.mdx?{sha256}#node\" />"
     );
     let run = lint(
         "terms-valid",
@@ -148,7 +151,11 @@ fn refs_are_valid_ids_of_terms() {
 
 <pdd.term ref=\"#Node\" />
 
+<pdd.term ref=\"pdd:term:a.mdx?xxh3-64=abc123#node\" />
+
 <pdd.term ref=\"pdd:term:a.mdx?sha256=abc123#node\" />
+
+<pdd.term ref=\"pdd:term:a.mdx?md5=abc123#node\" />
 
 <pdd.term ref=\"pdd:promise:promise.mdx\" />
 ",
@@ -160,8 +167,10 @@ fn refs_are_valid_ids_of_terms() {
             "\
 {ONE}:1: error: invalid ref: it does not start with `pdd:<entity-type>:` or `#` [ref-valid]
 {ONE}:3: error: invalid ref: the local identifier `Node` is not kebab-case [ref-valid]
-{ONE}:5: error: invalid ref: the hash is not `sha256=` and 64 lowercase hex digits [ref-valid]
-{ONE}:7: error: the ref is not the ID of a term [ref-valid]
+{ONE}:5: error: invalid ref: the `xxh3-64` hash is not 11 Base64URL characters for 8 bytes [ref-valid]
+{ONE}:7: error: invalid ref: the `sha256` hash is not 64 lowercase hex digits [ref-valid]
+{ONE}:9: error: invalid ref: unknown hash algorithm `md5` [ref-valid]
+{ONE}:11: error: the ref is not the ID of a term [ref-valid]
 "
         ),
     );
@@ -218,13 +227,18 @@ fn refs_match_one_term_and_are_checked_last() {
 
 #[test]
 fn hashes_in_refs_are_current() {
-    let old = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+    // Of nothing.
+    let xxh3 = "xxh3-64=LQaABTjTlMI";
+    let sha256 = "sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
     let run = lint(
         "refs-current",
         &[
             (
                 ONE,
-                &format!("<pdd.term ref=\"pdd:term:child/<ulid>-two.mdx?sha256={old}#a\" />"),
+                &format!(
+                    "<pdd.term ref=\"pdd:term:child/<ulid>-two.mdx?{xxh3}#a\" />\n\n\
+                     <pdd.term ref=\"pdd:term:child/<ulid>-two.mdx?{sha256}#a\" />"
+                ),
             ),
             (TWO, A),
         ],
@@ -232,7 +246,10 @@ fn hashes_in_refs_are_current() {
     assert_violations(
         &run,
         &format!(
-            "{ONE}:1: error: the ID is stale: `a` now has the hash 8f74d11435f1c979383e5121632308ee87d87838bb54817408281a05f42fea36 [ref-current]\n"
+            "\
+{ONE}:1: error: the ID is stale: the hash of `a` is now `xxh3-64=mllvzFFQiXQ` [ref-current]
+{ONE}:3: error: the ID is stale: the hash of `a` is now `sha256=8f74d11435f1c979383e5121632308ee87d87838bb54817408281a05f42fea36` [ref-current]
+"
         ),
     );
 }
@@ -308,10 +325,9 @@ fn jsonl_has_line_numbers_inside_files() {
 
 #[test]
 fn rules_can_be_turned_off() {
-    let hash = "0".repeat(64);
     let one = format!(
         "{A} {A} <pdd.term ref=\"a\" /> <pdd.term ref=\"#b\" /> \
-         <pdd.term ref=\"pdd:term:<ulid>-one.mdx?sha256={hash}#a\" />"
+         <pdd.term ref=\"pdd:term:<ulid>-one.mdx?xxh3-64=LQaABTjTlMI#a\" />"
     );
     let promise = format!("{A} <Trem /> <pdd.term />");
     let files = [("pdd/promise.mdx", &*promise), (ONE, &*one), (TWO, "{")];
