@@ -127,7 +127,7 @@ pub fn lint(project: &Project, threshold: Level) -> Result<Vec<Violation>, LintE
         levels: &project.levels,
         threshold,
         ignored,
-        decisions: HashMap::new(),
+        details: HashMap::new(),
         violations: Vec::new(),
     };
     linter.node(&project.tree, directory_name, true)?;
@@ -138,8 +138,8 @@ struct Linter<'a> {
     levels: &'a RuleLevels,
     threshold: Level,
     ignored: IgnoreFiles,
-    /// The first decision found with each ULID.
-    decisions: HashMap<String, PathBuf>,
+    /// The first detail found with each ULID.
+    details: HashMap<String, PathBuf>,
     violations: Vec<Violation>,
 }
 
@@ -211,7 +211,7 @@ impl Linter<'_> {
                 self.report(
                     node,
                     Rule::NodeHasContent,
-                    "the node has no promise, direction or decision",
+                    "the node has no promise, direction or detail",
                 );
             }
         }
@@ -219,8 +219,8 @@ impl Linter<'_> {
             if let Some((rule, message)) = broken {
                 self.report(&path, rule, message);
             }
-            // With a valid ULID, a bad slug is all that can be wrong with a decision.
-            if matches!(broken, None | Some((Rule::DecisionSlug, _))) {
+            // With a valid ULID, a bad slug is all that can be wrong with a detail.
+            if matches!(broken, None | Some((Rule::DetailSlug, _))) {
                 self.unique_ulid(path);
             }
         }
@@ -231,18 +231,18 @@ impl Linter<'_> {
         Ok(())
     }
 
-    /// Reports a decision whose ULID another one already has.
+    /// Reports a detail whose ULID another one already has.
     fn unique_ulid(&mut self, path: PathBuf) {
         let name = file_name(&path);
         let Some((ulid, _)) = name.strip_suffix(".mdx").and_then(split_ulid) else {
             return;
         };
-        if let Some(first) = self.decisions.get(ulid) {
+        if let Some(first) = self.details.get(ulid) {
             let message = format!("the same ULID as {}", first.display());
-            self.report(&path, Rule::DecisionUlidUnique, message);
+            self.report(&path, Rule::DetailUlidUnique, message);
         } else {
             let ulid = ulid.to_string();
-            self.decisions.insert(ulid, path);
+            self.details.insert(ulid, path);
         }
     }
 }
@@ -279,18 +279,18 @@ fn check_filename(name: &str) -> Option<(Rule, &'static str)> {
     let Some(stem) = name.strip_suffix(".mdx") else {
         return Some((
             Rule::NodeFilesOnly,
-            "not a promise, direction or decision (.mdx) file",
+            "not a promise, direction or detail (.mdx) file",
         ));
     };
     let Some((_, rest)) = split_ulid(stem) else {
         return Some((
-            Rule::DecisionUlid,
-            "a decision filename must start with an uppercase ULID",
+            Rule::DetailUlid,
+            "a detail filename must start with an uppercase ULID",
         ));
     };
     if !rest.strip_prefix('-').is_some_and(is_kebab_case) {
         return Some((
-            Rule::DecisionSlug,
+            Rule::DetailSlug,
             "the ULID must be followed by a hyphen and a kebab-case slug",
         ));
     }
@@ -345,7 +345,7 @@ mod tests {
     }
 
     #[test]
-    fn rejects_decisions_without_a_ulid() {
+    fn rejects_details_without_a_ulid() {
         for name in [
             "notes.mdx",
             "Promise.mdx",
@@ -357,12 +357,12 @@ mod tests {
             // A multi-byte character across the ULID boundary must not panic.
             "01ARZ3NDEKTSV4RRFFQ69G5FAé-slug.mdx",
         ] {
-            assert_eq!(rule(name), Some(Rule::DecisionUlid), "{name}");
+            assert_eq!(rule(name), Some(Rule::DetailUlid), "{name}");
         }
     }
 
     #[test]
-    fn rejects_decisions_without_a_slug() {
+    fn rejects_details_without_a_slug() {
         for name in [
             "01ARZ3NDEKTSV4RRFFQ69G5FAV.mdx",
             "01ARZ3NDEKTSV4RRFFQ69G5FAV-.mdx",
@@ -371,7 +371,7 @@ mod tests {
             "01ARZ3NDEKTSV4RRFFQ69G5FAV-double--hyphen.mdx",
             "01ARZ3NDEKTSV4RRFFQ69G5FAV-trailing-.mdx",
         ] {
-            assert_eq!(rule(name), Some(Rule::DecisionSlug), "{name}");
+            assert_eq!(rule(name), Some(Rule::DetailSlug), "{name}");
         }
     }
 

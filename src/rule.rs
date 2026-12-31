@@ -3,7 +3,7 @@
 use std::fmt;
 use std::str::FromStr;
 
-/// The rules, as listed in the `rule-ids` decision in `bootstrap/cli/lint/`.
+/// The rules, as listed in the `rule-ids` detail in `bootstrap/cli/lint/`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Rule {
     RootPromise,
@@ -11,9 +11,9 @@ pub enum Rule {
     NodeKebabCase,
     NodeFilesOnly,
     NoSymlinks,
-    DecisionUlid,
-    DecisionSlug,
-    DecisionUlidUnique,
+    DetailUlid,
+    DetailSlug,
+    DetailUlidUnique,
 }
 
 impl Rule {
@@ -23,9 +23,9 @@ impl Rule {
         Rule::NodeKebabCase,
         Rule::NodeFilesOnly,
         Rule::NoSymlinks,
-        Rule::DecisionUlid,
-        Rule::DecisionSlug,
-        Rule::DecisionUlidUnique,
+        Rule::DetailUlid,
+        Rule::DetailSlug,
+        Rule::DetailUlidUnique,
     ];
 
     pub fn id(self) -> &'static str {
@@ -35,9 +35,9 @@ impl Rule {
             Rule::NodeKebabCase => "node-kebab-case",
             Rule::NodeFilesOnly => "node-files-only",
             Rule::NoSymlinks => "no-symlinks",
-            Rule::DecisionUlid => "decision-ulid",
-            Rule::DecisionSlug => "decision-slug",
-            Rule::DecisionUlidUnique => "decision-ulid-unique",
+            Rule::DetailUlid => "detail-ulid",
+            Rule::DetailSlug => "detail-slug",
+            Rule::DetailUlidUnique => "detail-ulid-unique",
         }
     }
 }
@@ -154,30 +154,30 @@ mod tests {
         for pattern in [
             "*",
             "**",
-            "decision-slug",
-            "decision-*",
+            "detail-slug",
+            "detail-*",
             "*-slug",
             "d*g",
-            "*sion*",
-            "*i*i*",
-            "decision-slug*",
+            "*tail*",
+            "*l*l*",
+            "detail-slug*",
         ] {
-            assert!(glob_matches(pattern, "decision-slug"), "{pattern}");
+            assert!(glob_matches(pattern, "detail-slug"), "{pattern}");
         }
         for pattern in [
             "",
-            "decision",
+            "detail",
             "slug",
-            "decision-",
+            "detail-",
             "*-ulid",
             "node-*",
-            "*i*i*i*",
-            "Decision-*",
+            "*l*l*l*",
+            "Detail-*",
             // The prefix and suffix must not overlap.
-            "decision-slug*slug",
-            "decision-s*slug",
+            "detail-slug*slug",
+            "detail-s*slug",
         ] {
-            assert!(!glob_matches(pattern, "decision-slug"), "{pattern}");
+            assert!(!glob_matches(pattern, "detail-slug"), "{pattern}");
         }
     }
 }

@@ -190,14 +190,14 @@ fn applies_from_the_config_files_directory_down() {
 
 #[test]
 fn ignored_files_do_not_count() {
-    let decisions = [ONE, TWO].map(|name| format!("pdd/{name}"));
+    let details = [ONE, TWO].map(|name| format!("pdd/{name}"));
     let workspace = Workspace::new(
         "ignore-count",
         &[
             ("pdd/.pddignore", "*-one.mdx\n/Bad_Name/"),
             ("pdd/promise.mdx", ""),
-            (&decisions[0], ""),
-            (&decisions[1], ""),
+            (&details[0], ""),
+            (&details[1], ""),
             ("pdd/Bad_Name/image.png", ""),
             ("pdd/child/.pddignore", "promise.mdx"),
             ("pdd/child/promise.mdx", ""),
@@ -208,8 +208,8 @@ fn ignored_files_do_not_count() {
     assert_eq!(
         run.stdout,
         "\
-pdd/child: error: the node has no promise, direction or decision [node-has-content]
-pdd/only-ignore-file: error: the node has no promise, direction or decision [node-has-content]
+pdd/child: error: the node has no promise, direction or detail [node-has-content]
+pdd/only-ignore-file: error: the node has no promise, direction or detail [node-has-content]
 "
     );
 }
@@ -240,7 +240,7 @@ fn symlinks() {
         workspace.pdd("", &["lint"]).stdout,
         "\
 pdd/.pddignore: error: a symlink [no-symlinks]
-pdd/image.png: error: not a promise, direction or decision (.mdx) file [node-files-only]
+pdd/image.png: error: not a promise, direction or detail (.mdx) file [node-files-only]
 "
     );
 }
