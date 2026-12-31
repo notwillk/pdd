@@ -1,12 +1,12 @@
 # pdd
 
-Promise Direction Decision (driven development).
+Promise Direction Detail (driven development).
 
 PDD gives humans and agents a shared understanding of what they are building and
 why. This repository is for developing:
 
 - a specification for describing a project as a tree of promises, directions and
-  decisions, written in MDX
+  details, written in MDX
 - a CLI tool
 - a set of agent skills
 
@@ -49,7 +49,7 @@ wins. Only `error` rules make lint fail:
 ```pkl
 rules {
   ["*"] = "error"
-  ["decision-*"] = "warn"
+  ["detail-*"] = "warn"
 }
 ```
 

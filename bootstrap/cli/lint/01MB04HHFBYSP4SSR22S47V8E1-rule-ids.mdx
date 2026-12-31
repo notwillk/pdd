@@ -6,13 +6,13 @@ not change once released, because config files depend on them.
 | Id | Rule |
 | --- | --- |
 | `root-promise` | The root node has a `promise.mdx`. |
-| `node-has-content` | Every node below the root has a promise, direction or decision. |
+| `node-has-content` | Every node below the root has a promise, direction or detail. |
 | `node-kebab-case` | Every directory below the root has a kebab-case name. |
 | `node-files-only` | Every file is a promise, a direction, another `.mdx` file or a `.pddignore`. |
 | `no-symlinks` | The tree contains no symlinks. |
-| `decision-ulid` | A decision's filename starts with an uppercase ULID. |
-| `decision-slug` | The ULID is followed by a hyphen and a kebab-case slug. |
-| `decision-ulid-unique` | No two decisions in the tree start with the same ULID. |
+| `detail-ulid` | A detail's filename starts with an uppercase ULID. |
+| `detail-slug` | The ULID is followed by a hyphen and a kebab-case slug. |
+| `detail-ulid-unique` | No two details in the tree start with the same ULID. |
 
 One id per check lets each be configured alone. The tradeoff is more names to
-learn than one per specification decision.
+learn than one per specification detail.
