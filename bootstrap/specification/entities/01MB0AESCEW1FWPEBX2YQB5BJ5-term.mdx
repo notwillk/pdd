@@ -1,0 +1,24 @@
+# `pdd.term` gives a word a specific meaning
+
+A <pdd.term id="term" definition="A word or phrase with one specific meaning.">term</pdd.term>
+is defined where it is used in a sentence, and mentioned with a `ref` elsewhere:
+
+```mdx
+The <pdd.term id="root-node" definition="The directory at the top of a tree.">root node</pdd.term>
+has a promise. The <pdd.term ref="#root-node" /> can have any name, so two trees can have
+different <pdd.term ref="#root-node">root nodes</pdd.term>.
+```
+
+A definition needs all three parts:
+
+- `id` is its local identifier.
+- `definition` says what it means, as quoted text.
+- What is inside the component is the wording at that place, so that the sentence can be
+  read. Whitespace and JavaScript expressions do not count.
+
+A mention needs only a `ref`. Without anything inside it, it stands for the local
+identifier, with spaces for hyphens: "root node". Other wording, such as a plural, goes
+inside the component. A mention cannot have a `definition`.
+
+Two files can define the same word differently, because each mention says which one it
+means. The tradeoff is that mentions are long.

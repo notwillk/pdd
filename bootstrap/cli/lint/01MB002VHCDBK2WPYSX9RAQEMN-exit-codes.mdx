@@ -3,7 +3,7 @@
 - `0`: no `error` rule is violated. There may be less severe violations.
 - `1`: at least one `error` rule is violated.
 - `2`: lint could not do its job, for example because of a missing tree, an
-  invalid config or `.pddignore` file, a directory it cannot read or bad arguments.
+  invalid config or `.pddignore` file, a file or directory it cannot read, or bad arguments.
 
 Callers can tell a failing tree from a check that did not finish. The tradeoff
 is that when part of the tree cannot be read, lint stops with `2` and does not
