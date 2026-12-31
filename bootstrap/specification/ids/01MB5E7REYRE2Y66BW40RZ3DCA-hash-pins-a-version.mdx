@@ -4,16 +4,13 @@ An ID can include a hash of the
 <pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity" />'s source:
 
 ```text
-pdd:detail:payments/<ulid>-refunds.mdx?sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+pdd:detail:payments/<ulid>-refunds.mdx?xxh3-64=LQaABTjTlMI
 ```
 
 What is hashed is the exact bytes of the
 <pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity" />: the whole file,
 or for an <pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity" /> inside
 a file, from the start of the tag that defines it to the end of that tag's element.
-
-The algorithm is `sha256`, the only one so far. The hash is written in full, as 64
-lowercase hexadecimal digits.
 
 When the hash does not match the
 <pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity" />, the ID is
