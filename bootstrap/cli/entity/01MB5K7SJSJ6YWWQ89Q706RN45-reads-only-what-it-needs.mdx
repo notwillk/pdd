@@ -1,0 +1,21 @@
+# Only the file with the <pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity" /> is read
+
+`pdd entity` reads the file that the ID names, the directories that lead to it, and the
+`.pddignore` files that apply to it. It follows the same limits as lint, so ignored files
+and symlinks are not in the
+<pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#tree" />, and large or
+slow files are errors.
+
+It does not guess. It is an error if:
+
+- the file is not of the type in the ID, such as `pdd:detail:promise.mdx`
+- `<ulid>` matches more than one file
+- the local identifier is used more than once in the file
+- what defines the
+  <pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity" /> is not valid
+
+It is fast, and works while other parts of the
+<pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#tree" /> are broken.
+The tradeoff is that it does not say whether the
+<pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#tree" /> follows the
+specification. That is what lint is for.

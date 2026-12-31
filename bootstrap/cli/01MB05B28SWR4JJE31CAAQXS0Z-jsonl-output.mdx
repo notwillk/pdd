@@ -1,8 +1,9 @@
 # `--jsonl` gives structured output
 
-Commands print text for reading by default. With `--jsonl`, a command prints its
-results to standard output as [JSON Lines](https://jsonlines.org), one object per
-line, and nothing else. No results means no output.
+Commands that list results, such as `pdd lint`, print text for reading by default. With
+`--jsonl`, they print the results to standard output as [JSON
+Lines](https://jsonlines.org), one object per line, and nothing else. No results means no
+output.
 
 Errors that stop a command are still text on standard error, and exit codes stay
 the same.
