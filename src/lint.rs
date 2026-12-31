@@ -401,8 +401,8 @@ impl Linter<'_> {
         if entities.contains_key(id) {
             let message = format!("the local identifier `{id}` is already used in this file");
             self.report_at(path, line, Rule::LocalIdUnique, message);
-        } else if is_id_valid {
-            entities.insert(id.to_string(), term.sha256.clone());
+        } else if is_id_valid && let Some(hashes) = &term.hashes {
+            entities.insert(id.to_string(), hashes.clone());
         }
     }
 

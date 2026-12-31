@@ -12,5 +12,7 @@ markdown = "1.0.0"
 pklr = { version = "8.0.0", default-features = false, features = ["eval-core"] }
 # `preserve_order` because the order of the config file's `rules` matters.
 serde_json = { version = "1", features = ["preserve_order"] }
-# Hashes entities, to check the hashes in IDs.
+# With `twox-hash`, checks the hashes in IDs.
 sha2 = "0.11.3"
+# Only XXH3-64, without random seeds.
+twox-hash = { version = "2.1.5", default-features = false, features = ["xxhash3_64"] }

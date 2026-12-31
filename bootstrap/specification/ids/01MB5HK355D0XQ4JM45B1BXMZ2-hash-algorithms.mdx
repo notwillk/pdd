@@ -1,0 +1,29 @@
+# The default hash algorithm is `xxh3-64`
+
+An ID always names the algorithm of its hash, and has one hash at most:
+
+| Algorithm | Hash | How it is written |
+| --- | --- | --- |
+| `xxh3-64` | XXH3-64 with seed 0 | The 8 bytes in big-endian order, as Base64URL without padding: 11 characters |
+| `sha256` | SHA-256 | The 32 bytes as lowercase hexadecimal: 64 digits |
+
+Use `xxh3-64` unless there is a reason not to. It is short and fast, and enough to notice
+an ordinary edit. It is not cryptographic: someone can deliberately change an
+<pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity" /> without changing
+its hash. Use `sha256` where that matters:
+
+```text
+pdd:detail:payments/<ulid>-refunds.mdx?sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+```
+
+A hash can be written in only one way. The last character of an `xxh3-64` hash holds
+two bits more than are needed, and they must be zero.
+
+An implementation can be checked against these `xxh3-64` hashes:
+
+| Input | Hash |
+| --- | --- |
+| Nothing, 0 bytes | `LQaABTjTlMI` |
+| `abc` | `eK9flIkvOVA` |
+
+The tradeoff is that every tool has to support two algorithms.

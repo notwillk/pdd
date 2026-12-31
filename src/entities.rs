@@ -2,10 +2,11 @@
 
 use std::collections::HashMap;
 
+use crate::hash::Hashes;
 use crate::id::Reference;
 
-/// The hash of each entity in a file, by its local identifier.
-pub type FileEntities = HashMap<String, String>;
+/// The hashes of each entity in a file, by its local identifier.
+pub type FileEntities = HashMap<String, Hashes>;
 
 /// Why a reference does not lead to an entity.
 #[derive(Debug, PartialEq, Eq)]
@@ -36,14 +37,14 @@ impl Entities {
     /// Looks for the entity that `reference`, in the file with index `from`, means.
     /// Nothing is reported about a file whose entities could not be read.
     pub fn resolve(&self, reference: &Reference, from: usize) -> Result<(), Unresolved> {
-        let (file, place, local, sha256) = match reference {
+        let (file, place, local, hash) = match reference {
             Reference::Local(local) => (from, "this file", Some(local), None),
             Reference::Id(id) => match self.by_path.get(&id.path).map(Vec::as_slice) {
                 None => {
                     let message = format!("there is no file `{}` in the tree", id.path);
                     return Err(Unresolved::NotFound(message));
                 }
-                Some(&[file]) => (file, &*id.path, id.local.as_ref(), id.sha256.as_ref()),
+                Some(&[file]) => (file, &*id.path, id.local.as_ref(), id.hash.as_ref()),
                 Some(_) => {
                     let message = format!("`{}` matches more than one file", id.path);
                     return Err(Unresolved::NotFound(message));
@@ -53,12 +54,15 @@ impl Entities {
         let (Some(entities), Some(local)) = (&self.files[file], local) else {
             return Ok(());
         };
-        let Some(current) = entities.get(local) else {
+        let Some(hashes) = entities.get(local) else {
             let message = format!("`{local}` is not defined in {place}");
             return Err(Unresolved::NotFound(message));
         };
-        if sha256.is_some_and(|sha256| sha256 != current) {
-            let message = format!("the ID is stale: `{local}` now has the hash {current}");
+        if let Some(hash) = hash
+            && hash != hashes.like(hash)
+        {
+            let current = hashes.like(hash);
+            let message = format!("the ID is stale: the hash of `{local}` is now `{current}`");
             return Err(Unresolved::Stale(message));
         }
         Ok(())
