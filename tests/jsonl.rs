@@ -28,7 +28,7 @@ fn each_violation_is_an_object() {
     assert_eq!(run.stderr, "");
     assert_eq!(
         run.stdout,
-        r#"{"path":"pdd/notes.mdx","level":"error","rule":"decision-ulid","message":"a decision filename must start with an uppercase ULID"}
+        r#"{"path":"pdd/notes.mdx","level":"error","rule":"detail-ulid","message":"a detail filename must start with an uppercase ULID"}
 {"path":"pdd/Bad_Name","level":"warn","rule":"node-kebab-case","message":"the directory name is not kebab-case"}
 "#
     );

@@ -13,7 +13,7 @@ fn lint(test: &str, rules: &str, args: &[&str]) -> (Run, Vec<String>) {
             (".pdd.pkl", rules),
             (
                 "base.pkl",
-                "rules { [\"*\"] = \"off\"; [\"decision-*\"] = \"warn\" }",
+                "rules { [\"*\"] = \"off\"; [\"detail-*\"] = \"warn\" }",
             ),
             ("pdd/promise.mdx", ""),
             ("pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV.mdx", ""),
@@ -42,9 +42,9 @@ fn rules_are_errors_by_default() {
     assert_eq!(
         violations,
         [
-            "error decision-slug",
+            "error detail-slug",
             "error node-files-only",
-            "error decision-ulid"
+            "error detail-ulid"
         ]
     );
 }
@@ -56,9 +56,9 @@ fn only_errors_fail() {
     assert_eq!(
         violations,
         [
-            "warn decision-slug",
+            "warn detail-slug",
             "warn node-files-only",
-            "warn decision-ulid"
+            "warn detail-ulid"
         ]
     );
 }
@@ -67,17 +67,17 @@ fn only_errors_fail() {
 fn last_match_wins() {
     let (_, violations) = lint(
         "last",
-        "rules { [\"node-*\"] = \"off\"; [\"decision-ulid\"] = \"off\"; [\"decision-*\"] = \"warn\" }",
+        "rules { [\"node-*\"] = \"off\"; [\"detail-ulid\"] = \"off\"; [\"detail-*\"] = \"warn\" }",
         &[],
     );
-    assert_eq!(violations, ["warn decision-slug", "warn decision-ulid"]);
+    assert_eq!(violations, ["warn detail-slug", "warn detail-ulid"]);
 
     let (_, violations) = lint(
         "last-reversed",
-        "rules { [\"*\"] = \"warn\"; [\"decision-ulid\"] = \"off\" }",
+        "rules { [\"*\"] = \"warn\"; [\"detail-ulid\"] = \"off\" }",
         &[],
     );
-    assert_eq!(violations, ["warn decision-slug", "warn node-files-only"]);
+    assert_eq!(violations, ["warn detail-slug", "warn node-files-only"]);
 }
 
 #[test]
@@ -87,7 +87,7 @@ fn entries_added_to_included_rules_come_last() {
         "amends \"base.pkl\"\nrules { [\"*-slug\"] = \"error\" }",
         &[],
     );
-    assert_eq!(violations, ["error decision-slug", "warn decision-ulid"]);
+    assert_eq!(violations, ["error detail-slug", "warn detail-ulid"]);
 
     // Changing an included entry keeps its place, so it does not come last.
     let (_, violations) = lint(
@@ -98,31 +98,28 @@ fn entries_added_to_included_rules_come_last() {
     assert_eq!(
         violations,
         [
-            "warn decision-slug",
+            "warn detail-slug",
             "error node-files-only",
-            "warn decision-ulid"
+            "warn detail-ulid"
         ]
     );
 }
 
 #[test]
 fn level_option_chooses_the_rules_to_check() {
-    let rules = "rules { [\"node-files-only\"] = \"info\"; [\"decision-ulid\"] = \"debug\"; \
-                 [\"decision-slug\"] = \"warn\" }";
+    let rules = "rules { [\"node-files-only\"] = \"info\"; [\"detail-ulid\"] = \"debug\"; \
+                 [\"detail-slug\"] = \"warn\" }";
     for (level, expected) in [
-        (None, &["warn decision-slug"][..]),
+        (None, &["warn detail-slug"][..]),
         (Some("error"), &[]),
-        (Some("warn"), &["warn decision-slug"]),
-        (
-            Some("info"),
-            &["warn decision-slug", "info node-files-only"],
-        ),
+        (Some("warn"), &["warn detail-slug"]),
+        (Some("info"), &["warn detail-slug", "info node-files-only"]),
         (
             Some("debug"),
             &[
-                "warn decision-slug",
+                "warn detail-slug",
                 "info node-files-only",
-                "debug decision-ulid",
+                "debug detail-ulid",
             ],
         ),
     ] {
@@ -139,8 +136,8 @@ fn invalid_rules_are_errors() {
     for (test, rules, expected) in [
         (
             "no-match",
-            "rules { [\"decison-*\"] = \"warn\" }",
-            "`decison-*` in `rules` matches no rule",
+            "rules { [\"detial-*\"] = \"warn\" }",
+            "`detial-*` in `rules` matches no rule",
         ),
         (
             "bad-level",
@@ -177,9 +174,9 @@ fn every_rule_can_be_turned_off_alone() {
         "node-has-content",
         "node-kebab-case",
         "node-files-only",
-        "decision-ulid",
-        "decision-slug",
-        "decision-ulid-unique",
+        "detail-ulid",
+        "detail-slug",
+        "detail-ulid-unique",
     ];
     for off in ids {
         let config = format!("rules {{ [\"{off}\"] = \"off\" }}");

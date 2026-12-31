@@ -8,7 +8,7 @@ already inside the devcontainer and can run commands directly. Otherwise, use
 ## Source of truth
 
 Read [bootstrap/](bootstrap/promise.mdx) from the root down before changing the
-specification, CLI tool or skills. It holds the promises, directions and decisions
+specification, CLI tool or skills. It holds the promises, directions and details
 this repository is developed from. If work conflicts with it, raise the conflict
 instead of silently diverging.
 

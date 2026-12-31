@@ -11,10 +11,10 @@ fn valid_tree_passes() {
         &[
             ("pdd/promise.mdx", ""),
             ("pdd/direction.mdx", ""),
-            ("pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-a-decision.mdx", ""),
+            ("pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-a-detail.mdx", ""),
             ("pdd/child/direction.mdx", ""),
             (
-                "pdd/child/grand-child/01BX5ZZKBKACTAV9WEVGEMMVRZ-a-decision.mdx",
+                "pdd/child/grand-child/01BX5ZZKBKACTAV9WEVGEMMVRZ-a-detail.mdx",
                 "",
             ),
         ],
@@ -43,12 +43,12 @@ fn reports_every_violation() {
         run.stdout,
         "\
 pdd: error: the root node has no promise.mdx [root-promise]
-pdd/promise.md: error: not a promise, direction or decision (.mdx) file [node-files-only]
-pdd/empty: error: the node has no promise, direction or decision [node-has-content]
-pdd/group: error: the node has no promise, direction or decision [node-has-content]
-pdd/named: error: the node has no promise, direction or decision [node-has-content]
-pdd/named/01ARZ3NDEKTSV4RRFFQ69G5FAV.mdx: error: the ULID must be followed by a hyphen and a kebab-case slug [decision-slug]
-pdd/named/notes.mdx: error: a decision filename must start with an uppercase ULID [decision-ulid]
+pdd/promise.md: error: not a promise, direction or detail (.mdx) file [node-files-only]
+pdd/empty: error: the node has no promise, direction or detail [node-has-content]
+pdd/group: error: the node has no promise, direction or detail [node-has-content]
+pdd/named: error: the node has no promise, direction or detail [node-has-content]
+pdd/named/01ARZ3NDEKTSV4RRFFQ69G5FAV.mdx: error: the ULID must be followed by a hyphen and a kebab-case slug [detail-slug]
+pdd/named/notes.mdx: error: a detail filename must start with an uppercase ULID [detail-ulid]
 "
     );
 }
@@ -71,9 +71,9 @@ fn ulids_are_unique_across_the_tree() {
     assert_eq!(
         run.stdout,
         "\
-pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-two.mdx: error: the same ULID as pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-one.mdx [decision-ulid-unique]
-pdd/child/01ARZ3NDEKTSV4RRFFQ69G5FAV_three.mdx: error: the ULID must be followed by a hyphen and a kebab-case slug [decision-slug]
-pdd/child/01ARZ3NDEKTSV4RRFFQ69G5FAV_three.mdx: error: the same ULID as pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-one.mdx [decision-ulid-unique]
+pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-two.mdx: error: the same ULID as pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-one.mdx [detail-ulid-unique]
+pdd/child/01ARZ3NDEKTSV4RRFFQ69G5FAV_three.mdx: error: the ULID must be followed by a hyphen and a kebab-case slug [detail-slug]
+pdd/child/01ARZ3NDEKTSV4RRFFQ69G5FAV_three.mdx: error: the same ULID as pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-one.mdx [detail-ulid-unique]
 "
     );
 }
@@ -98,8 +98,8 @@ fn directories_below_the_root_are_kebab_case() {
         "\
 My Tree/.hidden: error: the directory name is not kebab-case [node-kebab-case]
 My Tree/Bad_Name: error: the directory name is not kebab-case [node-kebab-case]
-My Tree/Bad_Name: error: the node has no promise, direction or decision [node-has-content]
-My Tree/Bad_Name/notes.mdx: error: a decision filename must start with an uppercase ULID [decision-ulid]
+My Tree/Bad_Name: error: the node has no promise, direction or detail [node-has-content]
+My Tree/Bad_Name/notes.mdx: error: a detail filename must start with an uppercase ULID [detail-ulid]
 My Tree/two--hyphens: error: the directory name is not kebab-case [node-kebab-case]
 "
     );
@@ -108,15 +108,15 @@ My Tree/two--hyphens: error: the directory name is not kebab-case [node-kebab-ca
 #[cfg(unix)]
 #[test]
 fn symlinks_are_violations_and_not_followed() {
-    let decision = "01ARZ3NDEKTSV4RRFFQ69G5FAV-one.mdx";
+    let detail = "01ARZ3NDEKTSV4RRFFQ69G5FAV-one.mdx";
     let workspace = Workspace::new(
         "symlinks",
-        &[("pdd/promise.mdx", ""), (&format!("pdd/{decision}"), "")],
+        &[("pdd/promise.mdx", ""), (&format!("pdd/{detail}"), "")],
     );
     std::os::unix::fs::symlink(".", workspace.path("pdd/loop")).unwrap();
-    // Not a decision, so its ULID is not a duplicate.
+    // Not a detail, so its ULID is not a duplicate.
     let link = "pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-two.mdx";
-    std::os::unix::fs::symlink(decision, workspace.path(link)).unwrap();
+    std::os::unix::fs::symlink(detail, workspace.path(link)).unwrap();
     let run = workspace.pdd("", &["lint"]);
     assert_eq!(run.status, Some(1));
     assert_eq!(
