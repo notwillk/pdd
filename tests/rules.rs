@@ -163,6 +163,7 @@ fn every_rule_can_be_turned_off_alone() {
         ("pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-one.mdx", ""),
         ("pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-two.mdx", ""),
         ("pdd/01BX5ZZKBKACTAV9WEVGEMMVRZ.mdx", ""),
+        ("pdd/01BX5ZZKBKACTAV9WEVGEMMVS0-two.mdx", ""),
         ("pdd/Bad_Name/direction.mdx", ""),
         ("pdd/empty/", ""),
         ("pdd/image.png", ""),
@@ -177,6 +178,7 @@ fn every_rule_can_be_turned_off_alone() {
         "detail-ulid",
         "detail-slug",
         "detail-ulid-unique",
+        "detail-slug-unique",
     ];
     for off in ids {
         let config = format!("rules {{ [\"{off}\"] = \"off\" }}");

@@ -14,10 +14,11 @@ pub enum Rule {
     DetailUlid,
     DetailSlug,
     DetailUlidUnique,
+    DetailSlugUnique,
 }
 
 impl Rule {
-    pub const ALL: [Rule; 8] = [
+    pub const ALL: [Rule; 9] = [
         Rule::RootPromise,
         Rule::NodeHasContent,
         Rule::NodeKebabCase,
@@ -26,6 +27,7 @@ impl Rule {
         Rule::DetailUlid,
         Rule::DetailSlug,
         Rule::DetailUlidUnique,
+        Rule::DetailSlugUnique,
     ];
 
     pub fn id(self) -> &'static str {
@@ -38,6 +40,7 @@ impl Rule {
             Rule::DetailUlid => "detail-ulid",
             Rule::DetailSlug => "detail-slug",
             Rule::DetailUlidUnique => "detail-ulid-unique",
+            Rule::DetailSlugUnique => "detail-slug-unique",
         }
     }
 }

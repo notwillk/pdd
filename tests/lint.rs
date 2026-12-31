@@ -79,6 +79,36 @@ pdd/child/01ARZ3NDEKTSV4RRFFQ69G5FAV_three.mdx: error: the same ULID as pdd/01AR
 }
 
 #[test]
+fn slugs_are_unique_in_a_node() {
+    let workspace = Workspace::new(
+        "slugs",
+        &[
+            (".pdd.pkl", "rules { [\"detail-ulid\"] = \"off\" }"),
+            ("pdd/.pddignore", "*S2-same.mdx"),
+            ("pdd/promise.mdx", ""),
+            ("pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-same.mdx", ""),
+            ("pdd/01BX5ZZKBKACTAV9WEVGEMMVRZ-same.mdx", ""),
+            ("pdd/01BX5ZZKBKACTAV9WEVGEMMVS0-same-too.mdx", ""),
+            ("pdd/01BX5ZZKBKACTAV9WEVGEMMVS1-same.mdx", ""),
+            // Ignored, and not a detail.
+            ("pdd/01BX5ZZKBKACTAV9WEVGEMMVS2-same.mdx", ""),
+            ("pdd/same.mdx", ""),
+            // Another node.
+            ("pdd/child/01BX5ZZKBKACTAV9WEVGEMMVS3-same.mdx", ""),
+        ],
+    );
+    let run = workspace.pdd("", &["lint"]);
+    assert_eq!(run.status, Some(1));
+    assert_eq!(
+        run.stdout,
+        "\
+pdd/01BX5ZZKBKACTAV9WEVGEMMVRZ-same.mdx: error: the same slug as pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-same.mdx [detail-slug-unique]
+pdd/01BX5ZZKBKACTAV9WEVGEMMVS1-same.mdx: error: the same slug as pdd/01ARZ3NDEKTSV4RRFFQ69G5FAV-same.mdx [detail-slug-unique]
+"
+    );
+}
+
+#[test]
 fn directories_below_the_root_are_kebab_case() {
     let workspace = Workspace::new(
         "directories",

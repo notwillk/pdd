@@ -215,9 +215,14 @@ impl Linter<'_> {
                 );
             }
         }
+        // The first detail found in this node with each slug.
+        let mut slugs = HashMap::new();
         for (path, broken) in files {
             if let Some((rule, message)) = broken {
                 self.report(&path, rule, message);
+            }
+            if broken.is_none() {
+                self.unique_slug(&path, &mut slugs);
             }
             // With a valid ULID, a bad slug is all that can be wrong with a detail.
             if matches!(broken, None | Some((Rule::DetailSlug, _))) {
@@ -229,6 +234,21 @@ impl Linter<'_> {
         }
         self.ignored.leave();
         Ok(())
+    }
+
+    /// Reports a detail whose slug another one in the same node already has.
+    fn unique_slug(&mut self, path: &Path, slugs: &mut HashMap<String, PathBuf>) {
+        let name = file_name(path);
+        // A promise and a direction have no ULID, so they are left out.
+        let Some((_, slug)) = split_ulid(&name) else {
+            return;
+        };
+        if let Some(first) = slugs.get(slug) {
+            let message = format!("the same slug as {}", first.display());
+            self.report(path, Rule::DetailSlugUnique, message);
+        } else {
+            slugs.insert(slug.to_string(), path.to_path_buf());
+        }
     }
 
     /// Reports a detail whose ULID another one already has.
