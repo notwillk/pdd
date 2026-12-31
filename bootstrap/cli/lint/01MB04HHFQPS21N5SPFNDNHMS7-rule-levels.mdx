@@ -1,14 +1,28 @@
-# Rules have levels, like log messages
+# <pdd.term ref="pdd:term:cli/lint/<ulid>-rule-ids.mdx#rule">Rules</pdd.term> have <pdd.term ref="#level">levels</pdd.term>, like log messages
 
-From most to least severe, the levels are `error`, `warn`, `info` and `debug`. A
-rule can also be `off`. Every rule is `error` unless the config file changes it.
+From most to least severe, the
+<pdd.term id="level" definition="How severe it is to break a rule.">levels</pdd.term> are
+`error`, `warn`, `info` and `debug`. A
+<pdd.term ref="pdd:term:cli/lint/<ulid>-rule-ids.mdx#rule" /> can also be `off`. Every
+<pdd.term ref="pdd:term:cli/lint/<ulid>-rule-ids.mdx#rule" /> is `error` unless the config
+file changes it.
 
-`pdd lint --level <level>` checks the rules at that level and the more severe
-ones. The default is `warn`, so `info` and `debug` rules are checked only when
-asked for. Rules that are `off` are never checked.
+`pdd lint --level <level>` checks the
+<pdd.term ref="pdd:term:cli/lint/<ulid>-rule-ids.mdx#rule">rules</pdd.term> at that
+<pdd.term ref="#level" /> and the more severe ones. The default is `warn`, so `info` and
+`debug` <pdd.term ref="pdd:term:cli/lint/<ulid>-rule-ids.mdx#rule">rules</pdd.term> are
+checked only when asked for.
+<pdd.term ref="pdd:term:cli/lint/<ulid>-rule-ids.mdx#rule">Rules</pdd.term> that are `off`
+are never checked.
 
-Only violations of `error` rules make lint fail.
+Only
+<pdd.term ref="pdd:term:cli/lint/<ulid>-one-line-per-violation.mdx#violation">violations</pdd.term>
+of `error` <pdd.term ref="pdd:term:cli/lint/<ulid>-rule-ids.mdx#rule">rules</pdd.term>
+make lint fail.
 
-A rule's level does not affect what other rules report, or what the specification
-says is valid. This lets a repository adopt the rules gradually. The tradeoff is
-that passing lint means different things in different repositories.
+A <pdd.term ref="pdd:term:cli/lint/<ulid>-rule-ids.mdx#rule" />'s
+<pdd.term ref="#level" /> does not affect what other
+<pdd.term ref="pdd:term:cli/lint/<ulid>-rule-ids.mdx#rule">rules</pdd.term> report, or
+what the specification says is valid. This lets a repository adopt the
+<pdd.term ref="pdd:term:cli/lint/<ulid>-rule-ids.mdx#rule">rules</pdd.term> gradually. The
+tradeoff is that passing lint means different things in different repositories.

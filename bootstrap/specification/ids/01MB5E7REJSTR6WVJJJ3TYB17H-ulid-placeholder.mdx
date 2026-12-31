@@ -1,16 +1,19 @@
-# `<ulid>` can stand for a detail's ULID
+# `<ulid>` can stand for a <pdd.term ref="pdd:term:specification/<ulid>-node-files.mdx#detail" />'s ULID
 
-In an ID's path, the text `<ulid>` can replace the ULID that a detail's filename
-starts with. It is written exactly like that. These two IDs refer to the same
-detail:
+In an ID's path, the text `<ulid>` can replace the ULID that a
+<pdd.term ref="pdd:term:specification/<ulid>-node-files.mdx#detail" />'s filename starts
+with. It is written exactly like that. These two IDs refer to the same
+<pdd.term ref="pdd:term:specification/<ulid>-node-files.mdx#detail" />:
 
 ```text
 pdd:detail:cli/01MB05B28SWR4JJE31CAAQXS0Z-jsonl-output.mdx
 pdd:detail:cli/<ulid>-jsonl-output.mdx
 ```
 
-The short form always means one file, because details in the same node have different
-slugs.
+The short form always means one file, because
+<pdd.term ref="pdd:term:specification/<ulid>-node-files.mdx#detail">details</pdd.term> in
+the same <pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#node" /> have
+different slugs.
 
 It is easier to read and write. The tradeoffs are that `<` and `>` are not allowed in
 a URI, so an ID is not a real URN, and that tools must treat both forms as equal.

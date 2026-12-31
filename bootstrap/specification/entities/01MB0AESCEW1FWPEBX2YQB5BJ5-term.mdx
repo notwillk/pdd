@@ -1,6 +1,7 @@
 # `pdd.term` gives a word a specific meaning
 
-A <pdd.term id="term" definition="A word or phrase with one specific meaning.">term</pdd.term>
+A
+<pdd.term id="term" definition="A word or phrase with one specific meaning.">term</pdd.term>
 is defined where it is used in a sentence, and mentioned with a `ref` elsewhere:
 
 ```mdx
@@ -22,3 +23,7 @@ inside the component. A mention cannot have a `definition`.
 
 Two files can define the same word differently, because each mention says which one it
 means. The tradeoff is that mentions are long.
+
+Every mention is tagged, including those in headings, but not in code, in a
+`definition`, or where the word has its ordinary meaning. Lint does not check this, so
+it relies on whoever writes the docs.

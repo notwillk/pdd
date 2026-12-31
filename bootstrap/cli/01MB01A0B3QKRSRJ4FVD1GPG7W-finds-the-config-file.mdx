@@ -4,9 +4,10 @@ The CLI tool looks for `.pdd.pkl` in the current directory, then in each parent
 directory, and uses the first one it finds. `--config <path>` uses a specific
 file instead of searching.
 
-If the search finds nothing, the tree is `./pdd`, relative to the current
-directory. If the file given with `--config` does not exist, or any config file is
-invalid, the command fails instead of falling back.
+If the search finds nothing, the
+<pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#tree" /> is `./pdd`,
+relative to the current directory. If the file given with `--config` does not exist, or
+any config file is invalid, the command fails instead of falling back.
 
 Commands work from anywhere in a repository that has a config file. The tradeoff
 is that the search does not stop at the repository's root, so it can find a config

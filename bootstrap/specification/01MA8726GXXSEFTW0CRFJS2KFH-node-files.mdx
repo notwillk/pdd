@@ -1,8 +1,19 @@
 # A file's name gives its kind
 
-- `promise.mdx` is the node's promise. It states intent.
-- `direction.mdx` is the node's direction. It states the direction taken.
-- Every other `.mdx` file is a detail. It records something specific about how
-  the node keeps its promise, such as a requirement, a format or a tradeoff.
+- `promise.mdx` is the
+  <pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#node" />'s
+  <pdd.term id="promise" definition="A node's intent, in its promise.mdx file.">promise</pdd.term>.
+  It states intent.
+- `direction.mdx` is the
+  <pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#node" />'s
+  <pdd.term id="direction" definition="The way a node goes about its intent, in its direction.mdx file.">direction</pdd.term>.
+  It states the direction taken.
+- Every other `.mdx` file is a
+  <pdd.term id="detail" definition="Something specific about how a node keeps its promise, in a file of its own.">detail</pdd.term>.
+  It records something specific about how the
+  <pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#node" /> keeps its
+  <pdd.term ref="#promise" />, such as a requirement, a format or a tradeoff.
 
-A node has at most one promise and one direction, and any number of details.
+A <pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#node" /> has at most
+one <pdd.term ref="#promise" /> and one <pdd.term ref="#direction" />, and any number of
+<pdd.term ref="#detail">details</pdd.term>.

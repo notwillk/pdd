@@ -1,8 +1,13 @@
-# Check the tree and report every violation
+# Check the <pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#tree" /> and report every <pdd.term ref="pdd:term:cli/lint/<ulid>-one-line-per-violation.mdx#violation" />
 
-`pdd lint` compares the directories and files on disk with the specification. It
-reports every violation of the rules it checks, and fails if any of those rules is
-an `error`. It never changes the tree.
+`pdd lint` compares the directories and files on disk with the specification. It reports
+every <pdd.term ref="pdd:term:cli/lint/<ulid>-one-line-per-violation.mdx#violation" /> of
+the <pdd.term ref="pdd:term:cli/lint/<ulid>-rule-ids.mdx#rule">rules</pdd.term> it checks,
+and fails if any of those
+<pdd.term ref="pdd:term:cli/lint/<ulid>-rule-ids.mdx#rule">rules</pdd.term> is an `error`.
+It never changes the
+<pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#tree" />.
 
-The rules come from the specification. Lint enforces them and does not add its
-own. A repository chooses how strictly each one is enforced.
+The <pdd.term ref="pdd:term:cli/lint/<ulid>-rule-ids.mdx#rule">rules</pdd.term> come from
+the specification. Lint enforces them and does not add its own. A repository chooses how
+strictly each one is enforced.

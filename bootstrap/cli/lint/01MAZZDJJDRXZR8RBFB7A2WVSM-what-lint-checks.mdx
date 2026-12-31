@@ -1,13 +1,16 @@
-# Lint checks names, structure and entities
+# Lint checks names, structure and <pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity">entities</pdd.term>
 
-Lint checks directory structure and filenames. It also reads every `.mdx` file, to
-check that it is valid MDX, that its components follow the specification, and that
-every `ref` matches an entity. It does not check the rest of a file's content, or any
-JavaScript in it. More checks will be added.
+Lint checks directory structure and filenames. It also reads every `.mdx` file, to check
+that it is valid MDX, that its components follow the specification, and that every `ref`
+matches an <pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity" />. It
+does not check the rest of a file's content, or any JavaScript in it. More checks will be
+added.
 
 A file that is larger than 1 MiB, or takes more than two seconds to parse, is an
 error, so that a hostile repository cannot make lint hang.
 
-A misnamed `.mdx` file is read as a detail, because that is what it would be with the
-right name. Lint cannot tell which entities are in a file that is not valid MDX, so it
-does not check the refs to them.
+A misnamed `.mdx` file is read as a
+<pdd.term ref="pdd:term:specification/<ulid>-node-files.mdx#detail" />, because that is
+what it would be with the right name. Lint cannot tell which
+<pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity">entities</pdd.term>
+are in a file that is not valid MDX, so it does not check the refs to them.
