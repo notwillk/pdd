@@ -1,0 +1,41 @@
+# An <pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity" /> is printed as one JSON object
+
+```bash
+pdd entity 'pdd:term:payments/<ulid>-refunds.mdx#refund'
+```
+
+The output is on one line. It is wrapped here to be easier to read:
+
+```json
+{
+  "id": "pdd:term:payments/<ulid>-refunds.mdx?xxh3-64=RNCswErHbGA#refund",
+  "type": "term",
+  "path": "payments/01ARZ3NDEKTSV4RRFFQ69G5FAV-refunds.mdx",
+  "localId": "refund",
+  "definition": "Money returned to a customer.",
+  "source": "<pdd.term id=\"refund\" definition=\"Money returned to a customer.\">refund</pdd.term>",
+  "hash": {"algorithm": "xxh3-64", "value": "RNCswErHbGA"}
+}
+```
+
+- `id` is the ID that was given, with the current hash.
+- `path` always has the full filename, even if the ID has `<ulid>`.
+- `localId` is left out if the
+  <pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity" /> is a whole
+  file.
+- `definition` is only for
+  <pdd.term ref="pdd:term:specification/entities/<ulid>-term.mdx#term">terms</pdd.term>.
+  Other types can have fields of their own.
+- `source` is the exact text that is hashed.
+- `hash` is the current hash, with the algorithm that the ID uses. That is `xxh3-64` if
+  the ID has no hash.
+- `_changed` is `true` if the ID has a hash and it is not the current one. Otherwise it is
+  left out. It starts with an underscore because it is about the ID that was given, not
+  about the <pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity" />.
+
+Fields can be added later, so readers should ignore ones they do not know.
+
+Everything needed to use or check the
+<pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity" /> is in one place.
+The tradeoff is that a large file makes a large object. IDs also have to be in quotes,
+because `<`, `?` and `#` have a special meaning in shells.

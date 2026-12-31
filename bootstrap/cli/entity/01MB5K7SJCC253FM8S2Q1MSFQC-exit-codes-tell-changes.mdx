@@ -1,0 +1,14 @@
+# Exit codes tell a changed <pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity" /> from an error
+
+- `0`: the <pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity" /> was
+  found. If the ID has a hash, it is the current one.
+- `1`: the <pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity" /> was
+  found, but it has changed. It is still printed, as it is now.
+- `2`: there is nothing to print, for example because the ID is not valid, nothing in the
+  <pdd.term ref="pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#tree" /> matches it,
+  or a file cannot be read. The reason is on standard error.
+
+A caller cannot use a changed
+<pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity" /> without
+noticing, and does not need a second command to see what it is now. The tradeoff is that a
+script that stops at any error also stops at a change.

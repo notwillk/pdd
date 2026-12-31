@@ -1,5 +1,7 @@
 //! IDs of entities. The format is specified in `bootstrap/specification/ids/`.
 
+use std::fmt;
+
 use crate::hash::Hash;
 
 /// What can stand for the ULID in an ID's path.
@@ -41,6 +43,15 @@ impl EntityType {
         })
     }
 
+    pub fn name(self) -> &'static str {
+        match self {
+            EntityType::Promise => "promise",
+            EntityType::Direction => "direction",
+            EntityType::Detail => "detail",
+            EntityType::Term => "term",
+        }
+    }
+
     fn is_whole_file(self) -> bool {
         self != EntityType::Term
     }
@@ -52,16 +63,18 @@ impl Reference {
         if let Some(local) = text.strip_prefix('#') {
             return Ok(Reference::Local(local_identifier(local)?));
         }
+        if split_type(text).is_none() {
+            return Err("it does not start with `pdd:<entity-type>:` or `#`".to_string());
+        }
         Id::parse(text).map(Reference::Id)
     }
 }
 
 impl Id {
-    fn parse(text: &str) -> Result<Id, String> {
-        let (entity_type, rest) = text
-            .strip_prefix("pdd:")
-            .and_then(|rest| rest.split_once(':'))
-            .ok_or("it does not start with `pdd:<entity-type>:` or `#`")?;
+    /// The error says what is wrong with `text`.
+    pub fn parse(text: &str) -> Result<Id, String> {
+        let (entity_type, rest) =
+            split_type(text).ok_or("it does not start with `pdd:<entity-type>:`")?;
         let entity_type = EntityType::parse(entity_type)
             .ok_or_else(|| format!("unknown entity type `{entity_type}`"))?;
 
@@ -90,6 +103,24 @@ impl Id {
             local,
         })
     }
+}
+
+impl fmt::Display for Id {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "pdd:{}:{}", self.entity_type.name(), self.path)?;
+        if let Some(hash) = &self.hash {
+            write!(f, "?{hash}")?;
+        }
+        if let Some(local) = &self.local {
+            write!(f, "#{local}")?;
+        }
+        Ok(())
+    }
+}
+
+/// Splits an ID into its entity type and what follows.
+fn split_type(text: &str) -> Option<(&str, &str)> {
+    text.strip_prefix("pdd:")?.split_once(':')
 }
 
 fn local_identifier(text: &str) -> Result<String, String> {
@@ -146,6 +177,7 @@ mod tests {
                 id(Term, "a.mdx", Some(HASH), Some("root-node")),
             ),
         ] {
+            assert_eq!(expected.to_string(), text);
             assert_eq!(Reference::parse(&text), Ok(Reference::Id(expected)));
         }
         assert_eq!(

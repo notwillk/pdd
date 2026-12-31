@@ -83,6 +83,19 @@ a file somewhere else. This repository's [.pdd.pkl](.pdd.pkl) points to
 cargo run -- lint
 ```
 
+## Looking up an entity
+
+`pdd entity` prints what an [ID](bootstrap/specification/ids/01MB5E7RE5Z5PTH6DXSXN4VHCE-id-format.mdx)
+refers to, as [JSON](bootstrap/cli/entity/01MB5K7SHXT8SK2KD7RE5QJ25C-prints-json.mdx), with its current hash.
+Put the ID in quotes:
+
+```bash
+cargo run -- entity 'pdd:term:specification/<ulid>-tree-of-mdx-files.mdx#node'
+```
+
+If the ID has a hash and the entity has changed since, the object also has
+`"_changed": true`, and the exit status is 1.
+
 ## Checks
 
 Run `make check <level>` from the repository root. Each level includes the ones
