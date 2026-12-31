@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use ignore::Match;
 use ignore::gitignore::{Gitignore, GitignoreBuilder};
 
-use crate::lint::LintError;
+use crate::tree::TreeError;
 
 pub const FILE_NAME: &str = ".pddignore";
 
@@ -25,7 +25,7 @@ struct Directory {
 impl IgnoreFiles {
     /// Moves down into `name`, whose full path is `path`, and reads its
     /// `.pddignore`.
-    pub fn enter(&mut self, name: &OsStr, path: &Path) -> Result<(), LintError> {
+    pub fn enter(&mut self, name: &OsStr, path: &Path) -> Result<(), TreeError> {
         self.0.push(Directory {
             name: name.to_os_string(),
             patterns: read_patterns(&path.join(FILE_NAME))?,
@@ -54,8 +54,8 @@ impl IgnoreFiles {
 }
 
 /// Reads a `.pddignore` file. Like git, does not follow a symlink.
-fn read_patterns(path: &Path) -> Result<Gitignore, LintError> {
-    let read_error = |source| LintError::Read {
+fn read_patterns(path: &Path) -> Result<Gitignore, TreeError> {
+    let read_error = |source| TreeError::Read {
         path: path.to_path_buf(),
         source,
     };
@@ -84,7 +84,7 @@ fn read_patterns(path: &Path) -> Result<Gitignore, LintError> {
                 Err(error) => Err(error.to_string()),
             });
         if let Err(message) = added {
-            return Err(LintError::Pattern {
+            return Err(TreeError::Pattern {
                 path: path.to_path_buf(),
                 line: index + 1,
                 pattern: line.to_string(),

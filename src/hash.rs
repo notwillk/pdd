@@ -49,15 +49,23 @@ impl Hash {
             value: value.to_string(),
         })
     }
+
+    /// The name of the algorithm.
+    pub fn algorithm(&self) -> &'static str {
+        match self.algorithm {
+            Algorithm::Xxh3_64 => "xxh3-64",
+            Algorithm::Sha256 => "sha256",
+        }
+    }
+
+    pub fn value(&self) -> &str {
+        &self.value
+    }
 }
 
 impl fmt::Display for Hash {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let name = match self.algorithm {
-            Algorithm::Xxh3_64 => "xxh3-64",
-            Algorithm::Sha256 => "sha256",
-        };
-        write!(f, "{name}={}", self.value)
+        write!(f, "{}={}", self.algorithm(), self.value)
     }
 }
 
@@ -81,6 +89,11 @@ impl Hashes {
                 value: sha256.iter().map(|byte| format!("{byte:02x}")).collect(),
             },
         }
+    }
+
+    /// The hash to use unless there is a reason for another.
+    pub fn preferred(&self) -> &Hash {
+        &self.xxh3_64
     }
 
     /// The hash with the same algorithm as `other`.

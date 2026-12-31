@@ -1,5 +1,7 @@
 //! Finds the components in an MDX file.
 
+use std::ops::Range;
+
 use markdown::mdast::{AttributeContent, AttributeValue, Node};
 use markdown::message::{Message, Place};
 use markdown::{Constructs, ParseOptions};
@@ -15,8 +17,10 @@ pub struct Component {
     /// Whether it has an `id` and anything inside it, other than whitespace and
     /// JavaScript.
     pub has_content: bool,
-    /// The hashes of its exact source, from the start of its tag to its end. Only
-    /// definitions need them, so they are missing if it has no `id`.
+    /// Where its exact source is, from the start of its tag to its end, in bytes.
+    pub source: Range<usize>,
+    /// The hashes of its source. Only definitions need them, so they are missing if it
+    /// has no `id`.
     pub hashes: Option<Hashes>,
     /// Those with a quoted value. Reading others would mean running JavaScript.
     attributes: Vec<(String, String)>,
@@ -75,11 +79,15 @@ fn parse(text: &str) -> Result<Vec<Component>, MdxError> {
         {
             let attributes: Vec<_> = attributes.iter().filter_map(quoted).collect();
             let defines = attributes.iter().any(|(name, _)| name == "id");
+            let source = node
+                .position()
+                .map_or(0..0, |position| position.start.offset..position.end.offset);
             components.push(Component {
                 name: name.clone(),
                 line: node.position().map_or(1, |position| position.start.line),
                 has_content: defines && has_content(node),
-                hashes: defines.then(|| Hashes::of(source(text, node).as_bytes())),
+                hashes: defines.then(|| Hashes::of(&text.as_bytes()[source.clone()])),
+                source,
                 attributes,
             });
         }
@@ -104,13 +112,6 @@ fn has_content(node: &Node) -> bool {
         nodes.extend(node.children().into_iter().flatten());
     }
     false
-}
-
-/// The exact text that `node` was parsed from.
-fn source<'a>(text: &'a str, node: &Node) -> &'a str {
-    node.position()
-        .and_then(|position| text.get(position.start.offset..position.end.offset))
-        .unwrap_or_default()
 }
 
 /// MDX takes a name for an HTML element if it starts with a lowercase letter and

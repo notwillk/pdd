@@ -4,24 +4,18 @@ use std::borrow::Cow;
 use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::fmt;
-use std::fs;
-use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
 use crate::config::Project;
-use crate::entities::{Entities, FileEntities, Unresolved};
+use crate::entities::{Entities, FileEntities, TERM, Unresolved, check_definition};
 use crate::id::{EntityType, Reference, ULID_PLACEHOLDER, is_kebab_case};
 use crate::ignore_files::{self, IgnoreFiles};
 use crate::mdx::{self, Component, MdxError};
 use crate::rule::{Level, Rule, RuleLevels};
+use crate::tree::{self, TreeError, read_entries, split_ulid};
 
-const PROMISE: &str = "promise.mdx";
-const DIRECTION: &str = "direction.mdx";
-const TERM: &str = "pdd.term";
-const ULID_LEN: usize = 26;
-
-/// Far more than any real file needs. Parsing one this large takes seconds.
-const MAX_FILE_LEN: u64 = 1024 * 1024;
+pub const PROMISE: &str = "promise.mdx";
+pub const DIRECTION: &str = "direction.mdx";
 
 /// One place where a tree breaks a rule.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -60,86 +54,11 @@ impl Violation {
     }
 }
 
-/// The tree could not be checked, or not fully.
-#[derive(Debug)]
-pub enum LintError {
-    Read {
-        path: PathBuf,
-        source: io::Error,
-    },
-    /// An `.mdx` file is too large, or took too long to parse.
-    Check {
-        path: PathBuf,
-        message: String,
-    },
-    /// A `.pddignore` file has an invalid pattern.
-    Pattern {
-        path: PathBuf,
-        line: usize,
-        pattern: String,
-        message: String,
-    },
-    /// A `.pddignore` file ignores the whole tree.
-    TreeIgnored {
-        tree: PathBuf,
-    },
-}
-
-impl fmt::Display for LintError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Read { path, source } => write!(f, "cannot read {}: {source}", path.display()),
-            Self::Check { path, message } => {
-                write!(f, "cannot check {}: {message}", path.display())
-            }
-            Self::Pattern {
-                path,
-                line,
-                pattern,
-                message,
-            } => write!(
-                f,
-                "{}:{line}: invalid pattern `{pattern}`: {message}",
-                path.display()
-            ),
-            Self::TreeIgnored { tree } => write!(
-                f,
-                "a {} file ignores the whole tree, {}",
-                ignore_files::FILE_NAME,
-                tree.display()
-            ),
-        }
-    }
-}
-
-impl std::error::Error for LintError {
-    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
-        match self {
-            Self::Read { source, .. } => Some(source),
-            Self::Check { .. } | Self::Pattern { .. } | Self::TreeIgnored { .. } => None,
-        }
-    }
-}
-
 /// Checks the project's tree against the rules that are at least as severe as
 /// `threshold`. Returns every violation, with each node's own violations before
 /// those of its children.
-pub fn lint(project: &Project, threshold: Level) -> Result<Vec<Violation>, LintError> {
-    // The `.pddignore` files above the tree apply to it too.
-    let mut ignored = IgnoreFiles::default();
-    let mut directory = project.directory.clone();
-    let mut directory_name = OsStr::new("");
-    for name in &project.tree_in_directory {
-        ignored.enter(directory_name, &directory)?;
-        if ignored.is_ignored(name, true) {
-            return Err(LintError::TreeIgnored {
-                tree: project.tree.clone(),
-            });
-        }
-        directory.push(name);
-        directory_name = name;
-    }
-
+pub fn lint(project: &Project, threshold: Level) -> Result<Vec<Violation>, TreeError> {
+    let (ignored, directory_name) = tree::ignore_files_above(project)?;
     let mut linter = Linter {
         levels: &project.levels,
         threshold,
@@ -150,7 +69,7 @@ pub fn lint(project: &Project, threshold: Level) -> Result<Vec<Violation>, LintE
         references: Vec::new(),
         violations: Vec::new(),
     };
-    linter.node(&project.tree, directory_name, true)?;
+    linter.node(&project.tree, &directory_name, true)?;
     linter.resolve_references();
     Ok(linter.violations)
 }
@@ -169,7 +88,6 @@ struct Linter<'a> {
     violations: Vec<Violation>,
 }
 
-/// A path and line number.
 /// A valid `ref`, to look up once the whole tree is read.
 struct FoundReference {
     path: PathBuf,
@@ -206,7 +124,7 @@ impl Linter<'_> {
     }
 
     /// Checks a node and those below it. `name` is its name in the directory above.
-    fn node(&mut self, node: &Path, name: &OsStr, is_root: bool) -> Result<(), LintError> {
+    fn node(&mut self, node: &Path, name: &OsStr, is_root: bool) -> Result<(), TreeError> {
         let entries = read_entries(node)?;
         self.ignored.enter(name, node)?;
         let mut children = Vec::new();
@@ -288,16 +206,8 @@ impl Linter<'_> {
     }
 
     /// Checks what is inside an `.mdx` file.
-    fn contents(&mut self, path: &Path) -> Result<(), LintError> {
-        let cannot_check = |message| LintError::Check {
-            path: path.to_path_buf(),
-            message,
-        };
-        let bytes = read_file(path)?;
-        if bytes.len() as u64 > MAX_FILE_LEN {
-            return Err(cannot_check("it is larger than 1 MiB".to_string()));
-        }
-        let Ok(text) = String::from_utf8(bytes) else {
+    fn contents(&mut self, path: &Path) -> Result<(), TreeError> {
+        let Ok(text) = String::from_utf8(tree::read_file(path)?) else {
             self.report(path, Rule::MdxValid, "not UTF-8 text");
             self.add_entities(path, None);
             return Ok(());
@@ -310,7 +220,12 @@ impl Linter<'_> {
                 self.add_entities(path, None);
                 return Ok(());
             }
-            Err(MdxError::Unchecked(message)) => return Err(cannot_check(message)),
+            Err(MdxError::Unchecked(message)) => {
+                return Err(TreeError::Check {
+                    path: path.to_path_buf(),
+                    message,
+                });
+            }
         };
 
         let mut entities = FileEntities::new();
@@ -383,12 +298,8 @@ impl Linter<'_> {
         // Even an invalid definition is recorded, so that its mentions are not
         // reported too.
         let is_id_valid = is_kebab_case(id);
-        if !is_id_valid {
-            invalid("the id of a pdd.term must be kebab-case");
-        } else if definition.is_none_or(|definition| definition.trim().is_empty()) {
-            invalid("a pdd.term with an id must have a definition, in quotes");
-        } else if !term.has_content {
-            invalid("a pdd.term with an id must have the term's wording inside it");
+        if let Err(message) = check_definition(term) {
+            invalid(message);
         }
         if [PROMISE, DIRECTION].contains(&&*file_name(path)) {
             self.report_at(
@@ -468,36 +379,6 @@ impl Linter<'_> {
     }
 }
 
-/// Reads a file, stopping soon after `MAX_FILE_LEN`.
-fn read_file(path: &Path) -> Result<Vec<u8>, LintError> {
-    let mut bytes = Vec::new();
-    fs::File::open(path)
-        .and_then(|file| file.take(MAX_FILE_LEN + 1).read_to_end(&mut bytes))
-        .map_err(|source| LintError::Read {
-            path: path.to_path_buf(),
-            source,
-        })?;
-    Ok(bytes)
-}
-
-/// Lists a directory's entries sorted by path, so reports are repeatable.
-fn read_entries(dir: &Path) -> Result<Vec<(PathBuf, fs::FileType)>, LintError> {
-    let read = || {
-        let mut entries = fs::read_dir(dir)?
-            .map(|entry| {
-                let entry = entry?;
-                Ok((entry.path(), entry.file_type()?))
-            })
-            .collect::<io::Result<Vec<_>>>()?;
-        entries.sort_by(|a, b| a.0.cmp(&b.0));
-        Ok(entries)
-    };
-    read().map_err(|source| LintError::Read {
-        path: dir.to_path_buf(),
-        source,
-    })
-}
-
 /// A name that is not UTF-8 gains a replacement character, which no rule allows.
 fn file_name(path: &Path) -> Cow<'_, str> {
     path.file_name()
@@ -505,7 +386,7 @@ fn file_name(path: &Path) -> Cow<'_, str> {
 }
 
 /// Returns the rule a filename breaks, if any.
-fn check_filename(name: &str) -> Option<(Rule, &'static str)> {
+pub fn check_filename(name: &str) -> Option<(Rule, &'static str)> {
     if name == PROMISE || name == DIRECTION {
         return None;
     }
@@ -528,23 +409,6 @@ fn check_filename(name: &str) -> Option<(Rule, &'static str)> {
         ));
     }
     None
-}
-
-/// Splits off the ULID that `stem` starts with, if it does.
-fn split_ulid(stem: &str) -> Option<(&str, &str)> {
-    stem.split_at_checked(ULID_LEN)
-        .filter(|(start, _)| is_ulid(start))
-}
-
-/// An uppercase ULID: 26 Crockford base32 characters. The first is at most 7,
-/// because 26 characters hold 130 bits and a ULID has 128.
-fn is_ulid(s: &str) -> bool {
-    s.len() == ULID_LEN
-        && matches!(s.as_bytes()[0], b'0'..=b'7')
-        && s.bytes().all(|b| {
-            b.is_ascii_digit()
-                || (b.is_ascii_uppercase() && !matches!(b, b'I' | b'L' | b'O' | b'U'))
-        })
 }
 
 #[cfg(test)]

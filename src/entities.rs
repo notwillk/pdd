@@ -3,7 +3,11 @@
 use std::collections::HashMap;
 
 use crate::hash::Hashes;
-use crate::id::Reference;
+use crate::id::{Reference, is_kebab_case};
+use crate::mdx::Component;
+
+/// The name of the component for terms.
+pub const TERM: &str = "pdd.term";
 
 /// The hashes of each entity in a file, by its local identifier.
 pub type FileEntities = HashMap<String, Hashes>;
@@ -67,4 +71,20 @@ impl Entities {
         }
         Ok(())
     }
+}
+/// Checks a `pdd.term` with an `id` and no `ref`. The error says what is wrong.
+pub fn check_definition(term: &Component) -> Result<(), &'static str> {
+    if !term.attribute("id").is_some_and(is_kebab_case) {
+        return Err("the id of a pdd.term must be kebab-case");
+    }
+    if term
+        .attribute("definition")
+        .is_none_or(|definition| definition.trim().is_empty())
+    {
+        return Err("a pdd.term with an id must have a definition, in quotes");
+    }
+    if !term.has_content {
+        return Err("a pdd.term with an id must have the term's wording inside it");
+    }
+    Ok(())
 }
