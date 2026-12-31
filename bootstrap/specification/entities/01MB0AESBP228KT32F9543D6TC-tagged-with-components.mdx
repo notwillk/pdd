@@ -1,0 +1,18 @@
+# Entities inside a file are tagged with components
+
+An <pdd.term ref="pdd:term:specification/ids/<ulid>-id-format.mdx#entity" /> that is not
+a whole file is tagged with an MDX component. Each type has its own component, whose
+name starts with `pdd.`. The first is `pdd.term`.
+
+A component either defines an entity or refers to one:
+
+- With an `id`, it defines an entity. The `id` is its local identifier. What else is
+  needed depends on the type.
+- With a `ref`, it refers to an entity. The `ref` is the entity's ID, or `#` and its
+  local identifier if it is in the same file. Nothing else is needed.
+
+It cannot do both. Attributes are quoted text. An expression, such as
+`ref={text}`, does not count, because reading it would mean running JavaScript.
+
+Tools can find every mention without guessing from the wording. The tradeoff is
+that the source is harder to read than plain text.

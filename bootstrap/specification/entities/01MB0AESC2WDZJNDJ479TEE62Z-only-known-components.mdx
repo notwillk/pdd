@@ -1,0 +1,12 @@
+# Only known components are allowed
+
+Every component in the tree must be one that PDD defines. For now, that is only
+`pdd.term`. A component that a file imports or defines itself is not known, because
+tools that read the tree would not know what it means.
+
+MDX takes a name for a component if it starts with a capital letter or has a dot in
+it. Other names are HTML elements, such as `<br />`, which are allowed.
+
+This catches misspelled names. The tradeoff is that repositories cannot use their
+own components yet. An option in the config file is planned to allow them. Names that
+start with `pdd.` are kept for PDD, so the two cannot clash.

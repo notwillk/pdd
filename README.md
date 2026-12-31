@@ -36,7 +36,7 @@ make devcontainer fix     # repair them
 
 ## Linting a tree
 
-`pdd lint` checks a PDD tree's names and structure. The tree is `./pdd`, unless a
+`pdd lint` checks a PDD tree's names, structure and entities. The tree is `./pdd`, unless a
 `.pdd.pkl` file in the repository's root directory says otherwise:
 
 ```pkl
@@ -56,6 +56,17 @@ rules {
 The [rule ids](bootstrap/cli/lint/01MB04HHFBYSP4SSR22S47V8E1-rule-ids.mdx) and
 [levels](bootstrap/cli/lint/01MB04HHFQPS21N5SPFNDNHMS7-rule-levels.mdx) are listed in the
 bootstrap. Use `--level <level>` to choose which rules to check.
+
+Give a word a specific meaning with [`pdd.term`](bootstrap/specification/entities/01MB0AESCEW1FWPEBX2YQB5BJ5-term.mdx).
+Define it where it is first used, and refer to it everywhere else:
+
+```mdx
+A <pdd.term id="node" definition="A directory in the tree.">node</pdd.term> has content.
+The <pdd.term ref="#node" /> at the top has a promise.
+```
+
+In other files, the `ref` is the term's [ID](bootstrap/specification/ids/01MB5E7RE5Z5PTH6DXSXN4VHCE-id-format.mdx),
+such as `pdd:term:cli/<ulid>-nodes.mdx#node`. Lint checks that every `ref` matches a term.
 
 To keep other files in the tree, such as images, list them in a `.pddignore` file. It has
 the same syntax as `.gitignore`, and [works in any directory](bootstrap/structure/01MB062X6QGGNZ7BNQGEAYT6KF-pddignore.mdx)

@@ -14,6 +14,14 @@ not change once released, because config files depend on them.
 | `detail-slug` | The ULID is followed by a hyphen and a kebab-case slug. |
 | `detail-ulid-unique` | No two details in the tree start with the same ULID. |
 | `detail-slug-unique` | No two details in the same node have the same slug. |
+| `mdx-valid` | Every `.mdx` file is valid MDX. |
+| `component-known` | Every component is one that PDD defines. |
+| `term-valid` | Every `pdd.term` has either a kebab-case `id`, a `definition` and wording, or only a `ref`. |
+| `term-defined-in-detail` | Terms are only defined in details. |
+| `local-id-unique` | No two entities in a file have the same local identifier. |
+| `ref-valid` | Every `ref` is a valid ID, or `#` and a local identifier. |
+| `ref-found` | Every `ref` matches exactly one entity in the tree. |
+| `ref-current` | A hash in a `ref` matches the entity. |
 
 One id per check lets each be configured alone. The tradeoff is more names to
 learn than one per specification detail.

@@ -2,6 +2,10 @@
 //! `bootstrap/`.
 
 pub mod config;
+mod entities;
+mod id;
 mod ignore_files;
 pub mod lint;
+mod mdx;
 pub mod rule;
+mod time_limit;

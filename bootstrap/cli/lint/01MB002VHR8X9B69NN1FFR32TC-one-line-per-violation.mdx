@@ -1,13 +1,18 @@
 # Violations are reported one per line
 
 Each violation is one line on standard output, as
-`path: level: message [rule-id]`. Errors that stop lint go to standard error.
+`path: level: message [rule-id]`. A violation inside a file also has its line
+number, as `path:line: level: message [rule-id]`. Errors that stop lint go to
+standard error.
 
-With `--jsonl`, each violation is an object with these string fields:
+With `--jsonl`, each violation is an object:
 
 ```json
-{"path":"pdd/notes.mdx","level":"error","rule":"detail-ulid","message":"a detail filename must start with an uppercase ULID"}
+{"path":"pdd/promise.mdx","line":3,"level":"error","rule":"term-valid","message":"a pdd.term must have an id or a ref, in quotes"}
 ```
+
+`line` is a number, and is left out if the violation is not inside a file. The other
+fields are always there, and are strings.
 
 Humans and agents can look up or configure a rule by its id. Programs should rely
 on `rule`, not on `message`, which is for people. The tradeoff is that the wording

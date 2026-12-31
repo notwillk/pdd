@@ -7,26 +7,19 @@ use std::fmt;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, mpsc};
-use std::thread;
-use std::time::Duration;
 
 use pklr::{EvalCapabilities, GlobAccess, NativeGlobAccess};
 use serde_json::Value;
 
 use crate::rule::{Level, RuleLevels};
+use crate::time_limit;
 
 pub const CONFIG_FILENAME: &str = ".pdd.pkl";
 const DEFAULT_BASE_DIRECTORY: &str = "pdd";
 const BASE_DIRECTORY: &str = "baseDirectory";
 const RULES: &str = "rules";
-
-/// Far longer than a real config needs. Stops one that never finishes.
-const TIME_LIMIT: Duration = Duration::from_secs(2);
-
-/// As much as a main thread usually has, for deeply nested config files.
-const STACK_SIZE: usize = 8 * 1024 * 1024;
 
 /// What the config file, or its absence, says about a repository.
 #[derive(Debug)]
@@ -202,39 +195,25 @@ fn unknown_level(pattern: &str) -> String {
     format!("the level of `{pattern}` in `{RULES}` must be error, warn, info, debug or off")
 }
 
-/// Evaluates the file at `path` to JSON, giving up after `TIME_LIMIT`.
+/// Evaluates the file at `path` to JSON, giving up if it takes too long.
 fn evaluate(path: &Path, sandbox: Sandbox) -> Result<Value, String> {
     let cancelled = Arc::new(AtomicBool::new(false));
-    let (sender, receiver) = mpsc::channel();
     let worker = {
         let path = path.to_path_buf();
         let cancelled = Arc::clone(&cancelled);
         move || {
             let mut evaluator = pklr::Evaluator::with_capabilities(sandbox);
             evaluator.set_cancel_flag(cancelled);
-            let result = evaluator.eval_file(&path);
-            // Fails only if the caller has already given up.
-            let _ = sender.send(
-                result
-                    .map(|value| value.to_json())
-                    .map_err(|error| error.to_string()),
-            );
+            evaluator
+                .eval_file(&path)
+                .map(|value| value.to_json())
+                .map_err(|error| error.to_string())
         }
     };
-    thread::Builder::new()
-        .stack_size(STACK_SIZE)
-        .spawn(worker)
-        .map_err(|error| format!("cannot start evaluating it: {error}"))?;
-
-    receiver.recv_timeout(TIME_LIMIT).unwrap_or_else(|error| {
+    time_limit::run(worker).unwrap_or_else(|error| {
         // The evaluator can take seconds to notice, so it is not waited for.
         cancelled.store(true, Ordering::Relaxed);
-        Err(match error {
-            mpsc::RecvTimeoutError::Timeout => {
-                format!("it took longer than {} seconds", TIME_LIMIT.as_secs())
-            }
-            mpsc::RecvTimeoutError::Disconnected => "the evaluator crashed".to_string(),
-        })
+        Err(error)
     })
 }
 

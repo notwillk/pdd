@@ -1,18 +1,21 @@
 # An ID names an entity by its type and path
 
-An entity is something in the tree that can be referred to. Its ID is similar to a
-URN:
+The ID of an
+<pdd.term id="entity" definition="Something in the tree that can be referred to.">entity</pdd.term>
+is similar to a URN:
 
 ```text
 pdd:<entity-type>:<path>[?<algorithm>=<hash>][#<local-identifier>]
 ```
 
-- The entity type is `promise`, `direction` or `detail`. More types will be added.
+- The entity type is `promise`, `direction`, `detail` or `term`. More types will be
+  added.
 - The path is the file's path from the root node, with `/` between names and no `/`
   at the start.
 - The hash is optional. It says which version of the entity is meant.
-- The local identifier says which entity in the file is meant. It is omitted when
-  the entity is the whole file, as promises, directions and details are.
+- The local identifier says which entity in the file is meant. It is kebab-case, and
+  no two entities in a file have the same one, even if their types differ. It is
+  omitted when the entity is the whole file, as promises, directions and details are.
 
 For example:
 
@@ -20,7 +23,10 @@ For example:
 pdd:promise:promise.mdx
 pdd:direction:cli/direction.mdx
 pdd:detail:cli/01MB05B28SWR4JJE31CAAQXS0Z-jsonl-output.mdx
+pdd:term:specification/entities/01MB0AESCEW1FWPEBX2YQB5BJ5-term.mdx#term
 ```
+
+Within the entity's own file, `#` and the local identifier are enough, such as `#term`.
 
 An ID can be read and followed without searching the tree. The tradeoff is that it
 breaks when its file moves. It also has no meaning outside its own tree.
